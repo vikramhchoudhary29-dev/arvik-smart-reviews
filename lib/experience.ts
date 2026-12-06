@@ -16,6 +16,13 @@ export const experienceSchema = z
   })
   .strict();
 const questions: Record<string, string> = {
+  boutique_hotel: 'Who helped you during your stay?',
+  coworking: 'Who assisted with your workspace or meeting?',
+  banquet: 'Who helped with your event or cinema visit?',
+  world_dining: 'Who served you during your dining or bar visit?',
+  thali_dining: 'Who served your thali?',
+  sky_cafe: 'Who helped with your cafe visit?',
+  juice_bar: 'Who served your juices or food?',
   hotel: 'Who helped you during your stay?',
   restaurant: 'Who served you?',
   jewellery: 'Who helped you choose your jewellery?',

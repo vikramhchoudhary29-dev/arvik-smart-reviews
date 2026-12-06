@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, Shell } from './admin';
 import { categories } from '@/lib/categories';
+import Link from 'next/link';
+import { hospitalityProfiles, normalizeName, profileFor } from '@/lib/hospitality-profiles';
 type Outlet = { id: string; name: string; category: string; active: boolean };
 type Assignment = {
   id: string;
@@ -11,6 +13,7 @@ type Assignment = {
   outletId: string | null;
 };
 type Data = {
+  businessName: string;
   outlets: Outlet[];
   staff: Assignment[];
   stands: Assignment[];
@@ -27,6 +30,7 @@ export function OutletManager({
 }) {
   const [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(''),
+    [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [form, setForm] = useState(initial),
     [id, setId] = useState(''),
@@ -77,6 +81,46 @@ export function OutletManager({
           {error}
         </p>
       )}
+      {notice && <p role="status">{notice}</p>}
+      {admin && data && normalizeName(data.businessName) === 'neelam nakshatra' && (
+        <section className="panel">
+          <h2>Neelam Nakshatra experience pack</h2>
+          <p>
+            Seven experiences researched from the official hotel and brand menus: Boutique Hotel,
+            Quadro, Rohini, Pablo Escobar, Thali De Taali, KAFFA and JusJaas. Add missing outlets
+            and their editable positive, neutral and critical templates. Existing outlet names,
+            inactive status, stands, staff and custom templates are preserved.
+          </p>
+          <button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              setNotice('');
+              try {
+                const result = await api('/api/admin/templates/presets', 'POST', { businessId });
+                await load();
+                setNotice(
+                  `Experience pack applied. ${result.createdOutlets} outlets and ${result.createdTemplates} templates added.`,
+                );
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Apply seven-outlet experience pack
+          </button>
+          <p className="small">
+            Sources:{' '}
+            <a href="https://neelamnakshatra.com/brands.html" target="_blank" rel="noreferrer">
+              Official brands
+            </a>{' '}
+            · Reviewed 6 December 2026. All seven use the existing business Google Review link.
+          </p>
+        </section>
+      )}
       <form
         className="panel"
         onSubmit={async (e) => {
@@ -105,11 +149,15 @@ export function OutletManager({
           >
             {Object.keys(categories).map((c) => (
               <option key={c} value={c}>
-                {c}
+                {hospitalityProfiles[c as keyof typeof hospitalityProfiles]?.name || c}
               </option>
             ))}
           </select>
         </label>
+        <p className="small muted">
+          Customer topics: {(categories[form.category] || categories.general).join(' · ')}. Add more
+          topics and wording through Review Templates.
+        </p>
         <label>
           <input
             type="checkbox"
@@ -184,7 +232,7 @@ export function OutletManager({
                     return (
                       <tr key={o.id}>
                         <td>{o.name}</td>
-                        <td>{o.category}</td>
+                        <td>{profileFor(data.businessName, o).replaceAll('_', ' ')}</td>
                         <td>{o.active ? 'Active' : 'Inactive'}</td>
                         <td>{count('PAGE_VIEW')}</td>
                         <td>{count('SUGGESTION_GENERATE', 'SUGGESTION_REGENERATE')}</td>
@@ -201,6 +249,14 @@ export function OutletManager({
                             >
                               Edit
                             </button>
+                          )}
+                          {admin && o.id && (
+                            <Link
+                              className="button"
+                              href={`/admin/templates?businessId=${encodeURIComponent(businessId)}&outletId=${encodeURIComponent(o.id)}`}
+                            >
+                              Review templates
+                            </Link>
                           )}
                         </td>
                       </tr>

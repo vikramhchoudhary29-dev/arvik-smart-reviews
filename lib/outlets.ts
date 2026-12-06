@@ -5,7 +5,7 @@ import type { NextRequest } from 'next/server';
 export async function outletRequest(r: NextRequest, businessId: string, actorEmail: string) {
   if (r.method === 'GET') {
     const bounds = timeBounds(parseAnalyticsFilters(r.nextUrl.searchParams));
-    const [outlets, staff, stands, activity] = await Promise.all([
+    const [outlets, staff, stands, activity, business] = await Promise.all([
       prisma.outlet.findMany({ where: { businessId }, orderBy: { name: 'asc' } }),
       prisma.staffMember.findMany({
         where: { businessId, deletedAt: null },
@@ -20,9 +20,17 @@ export async function outletRequest(r: NextRequest, businessId: string, actorEma
         where: { businessId, createdAt: bounds },
         _count: true,
       }),
+      prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { name: true } }),
     ]);
     return Response.json(
-      { outlets, staff, stands, activity, filters: parseAnalyticsFilters(r.nextUrl.searchParams) },
+      {
+        outlets,
+        staff,
+        stands,
+        activity,
+        businessName: business.name,
+        filters: parseAnalyticsFilters(r.nextUrl.searchParams),
+      },
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   }

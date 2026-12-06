@@ -60,6 +60,24 @@ async function main() {
     data: { id: 'browser-bar', businessId: 'browser-business', name: 'Hotel Bar', category: 'bar' },
   });
   await seed(prisma);
+  await prisma.business.create({
+    data: {
+      id: 'browser-neelam',
+      name: 'Neelam Nakshatra',
+      slug: 'neelam',
+      category: 'hotel',
+      googleReviewUrl: 'https://g.page/r/neelam/review',
+      status: 'ACTIVE',
+      linkTestedAt: new Date(),
+    },
+  });
+  await prisma.stand.create({
+    data: { businessId: 'browser-neelam', code: 'browser-hotel', label: 'Hotel' },
+  });
+  const { applyHotelTemplatePack } = await import('../lib/hotel-template-pack');
+  await applyHotelTemplatePack('browser-neelam', 'fixture@example.test');
+  const { prisma: packDb } = await import('../lib/prisma');
+  await packDb.$disconnect();
   await prisma.$disconnect();
   await db.exec('DEALLOCATE ALL');
   const child = spawn(

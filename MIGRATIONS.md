@@ -173,3 +173,7 @@ Removed the one-time upgrade runner and public encryption key from final source;
 ## v0.8.1
 
 No database schema migration. Existing protected upload endpoints persist the business image reference alongside the asset in a transaction. This uses the already-deployed schema.
+
+## v0.9.0
+
+No database schema migration. Existing ReviewPhrase.category string values use indexed business/outlet namespaces alongside legacy shared category names. Apply the researched hotel pack through Super Admin Outlets only when intentionally configuring that hotel. Normal npm run build/start do not change live data. Never reset, db push or run a general seed on an existing live database.

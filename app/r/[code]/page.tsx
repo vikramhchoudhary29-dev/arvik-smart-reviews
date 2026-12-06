@@ -283,12 +283,14 @@ export default function ReviewPage() {
                   </label>
                   <fieldset>
                     <legend>What would you like to describe?</legend>
+                    <p className="customer-hint">Choose up to 6 topics you actually experienced.</p>
                     <div className="chips">
                       {experience!.aspects.map((a) => (
                         <button
                           type="button"
                           key={a}
                           aria-pressed={aspects.includes(a)}
+                          disabled={!aspects.includes(a) && aspects.length >= 6}
                           onClick={() =>
                             setAspects((v) =>
                               v.includes(a) ? v.filter((x) => x !== a) : [...v, a],

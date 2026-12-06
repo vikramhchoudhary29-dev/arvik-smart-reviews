@@ -212,7 +212,8 @@ test('isolated PostgreSQL migrations, owner APIs and public journey', async (t) 
     await t.test('idempotent starter seed and real active phrase generation', async () => {
       const { seed } = await import('../lib/seed');
       for (let i = 0; i < 2; i++) await seed(prisma);
-      assert.equal(await prisma.reviewPhrase.count(), 126);
+      const { categories } = await import('../lib/categories');
+      assert.equal(await prisma.reviewPhrase.count(), Object.keys(categories).length * 9);
       const r = await lookup.GET(req('/'), ctx({ code }));
       assert.equal((await r.json()).businessName, 'Test Optical');
       const result = await suggestions.POST(

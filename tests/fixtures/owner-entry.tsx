@@ -4,8 +4,11 @@ import SubscriptionsPage from '../../components/subscriptions';
 import PlansPage from '../../components/plans';
 import AdminOutlets from '../../components/outlets';
 import OwnerAdmin from '../../components/owner-admin';
+import { ResourcePage } from '../../components/admin';
 createRoot(document.getElementById('root')!).render(
-  location.pathname.startsWith('/admin/plans') ? (
+  location.pathname.startsWith('/admin/templates') ? (
+    <ResourcePage kind="templates" />
+  ) : location.pathname.startsWith('/admin/plans') ? (
     <PlansPage />
   ) : location.pathname.startsWith('/admin/outlets') ? (
     <AdminOutlets />

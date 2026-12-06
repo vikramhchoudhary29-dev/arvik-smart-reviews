@@ -1040,6 +1040,202 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
         assert.equal(await prisma.business.count(), 2);
       },
     );
+    await t.test(
+      'researched seven-outlet pack and scoped editable topics preserve tenant boundaries',
+      async (t) => {
+        const templates = await import('../app/api/admin/templates/route');
+        const templateItem = await import('../app/api/admin/templates/[id]/route');
+        const pack = await import('../app/api/admin/templates/presets/route');
+        const { hospitalityProfiles } = await import('../lib/hospitality-profiles');
+        await prisma.business.create({
+          data: {
+            id: 'neelam',
+            name: 'Neelam Nakshatra',
+            slug: 'neelam',
+            category: 'hotel',
+            status: 'ACTIVE',
+            googleReviewUrl: 'https://g.page/r/neelam/review',
+            linkTestedAt: new Date(),
+          },
+        });
+        await prisma.stand.create({
+          data: { id: 'sn', businessId: 'neelam', code: 'neelam-permanent' },
+        });
+        const previous = await prisma.outlet.create({
+          data: {
+            businessId: 'neelam',
+            name: 'KAFFA Sky Cafe',
+            category: 'restaurant',
+            active: true,
+          },
+        });
+        const oldLookup = await (
+          await lookup.GET(req('/'), ctx({ code: 'neelam-permanent' }))
+        ).json();
+        assert.ok(oldLookup.outlets[0].aspects.includes('Benne dosa'));
+        assert.equal(
+          (await pack.POST(req('/', 'POST', { businessId: 'neelam' }, ''), ctx())).status,
+          401,
+        );
+        assert.equal(
+          (await pack.POST(req('/', 'POST', { businessId: 'neelam' }, 'owner'), ctx())).status,
+          401,
+        );
+        assert.equal(
+          (await pack.POST(req('/', 'POST', { businessId: 'a' }, 'admin'), ctx())).status,
+          400,
+        );
+        const applied = await pack.POST(req('/', 'POST', { businessId: 'neelam' }, 'admin'), ctx());
+        assert.equal(applied.status, 200);
+        assert.equal((await applied.json()).createdOutlets, 6);
+        const again = await (
+          await pack.POST(req('/', 'POST', { businessId: 'neelam' }, 'admin'), ctx())
+        ).json();
+        assert.equal(again.createdOutlets, 0);
+        assert.equal(again.createdTemplates, 0);
+        assert.equal(
+          (await prisma.outlet.findUniqueOrThrow({ where: { id: previous.id } })).name,
+          'KAFFA Sky Cafe',
+        );
+        const response = await (
+          await lookup.GET(req('/'), ctx({ code: 'neelam-permanent' }))
+        ).json();
+        assert.equal(response.outlets.length, 7);
+        assert.equal(response.googleReviewUrl, 'https://g.page/r/neelam/review');
+        for (const [index, [category, profile]] of Object.entries(hospitalityProfiles).entries()) {
+          await t.test(profile.name + ' topics and draft match selected outlet', async () => {
+            const outlet = response.outlets.find(
+              (o: { category: string }) => o.category === category,
+            );
+            assert.ok(outlet);
+            assert.deepEqual(outlet.aspects, [...profile.aspects]);
+            const sentiment = ['positive', 'neutral', 'critical'][index % 3];
+            const r = await suggestions.POST(
+              req('/', 'POST', {
+                aspects: [profile.aspects[0]],
+                sentiment,
+                notes: '',
+                variation: 0,
+                eventId: randomUUID(),
+                outletId: outlet.id,
+              }),
+              ctx({ code: 'neelam-permanent' }),
+            );
+            assert.equal(r.status, 200);
+            const drafts = (await r.json()).suggestions as string[];
+            assert.ok(drafts.every((d) => d.startsWith('At ' + outlet.name + ':')));
+            assert.ok(drafts.every((d) => d.includes(profile.aspects[0].toLowerCase())));
+            assert.ok(!drafts.join(' ').includes('5 stars'));
+          });
+        }
+        const coffee = response.outlets.find(
+          (o: { category: string }) => o.category === 'sky_cafe',
+        );
+        const payload = {
+          category: 'sky_cafe',
+          businessId: 'neelam',
+          outletId: coffee.id,
+          tag: 'Brew master assistance',
+          sentiment: 'positive',
+          text: 'I appreciated the {aspect}.',
+          active: true,
+        };
+        const created = await templates.POST(req('/', 'POST', payload, 'admin'), ctx());
+        assert.equal(created.status, 201);
+        const template = (await created.json()).template;
+        const after = await (await lookup.GET(req('/'), ctx({ code: 'neelam-permanent' }))).json();
+        assert.ok(
+          after.outlets
+            .find((o: { id: string }) => o.id === coffee.id)
+            .aspects.includes(payload.tag),
+        );
+        assert.ok(
+          after.outlets
+            .filter((o: { id: string }) => o.id !== coffee.id)
+            .every((o: { aspects: string[] }) => !o.aspects.includes(payload.tag)),
+        );
+        assert.ok(!after.aspects.includes(payload.tag));
+        const customRequest = {
+          aspects: [payload.tag],
+          sentiment: 'positive',
+          notes: '',
+          variation: 0,
+          eventId: randomUUID(),
+          outletId: coffee.id,
+        };
+        const custom = await suggestions.POST(
+          req('/', 'POST', customRequest),
+          ctx({ code: 'neelam-permanent' }),
+        );
+        assert.equal(custom.status, 200);
+        assert.ok(
+          (await custom.json()).suggestions[2].includes(
+            'I appreciated the brew master assistance.',
+          ),
+        );
+        assert.equal(
+          (await templates.POST(req('/', 'POST', { ...payload, businessId: 'b' }, 'admin'), ctx()))
+            .status,
+          400,
+        );
+        assert.equal(
+          (
+            await suggestions.POST(
+              req('/', 'POST', {
+                ...customRequest,
+                outletId: response.outlets.find((o: { id: string }) => o.id !== coffee.id).id,
+                eventId: randomUUID(),
+              }),
+              ctx({ code: 'neelam-permanent' }),
+            )
+          ).status,
+          400,
+        );
+        const other = await (await lookup.GET(req('/'), ctx({ code: 'permanent-b' }))).json();
+        assert.ok(!JSON.stringify(other).includes(payload.tag));
+        const listed = await (
+          await templates.GET(req('/', 'GET', undefined, 'admin'), ctx())
+        ).json();
+        const listedTemplate = listed.templates.find((p: { id: string }) => p.id === template.id);
+        assert.equal(listedTemplate.businessId, 'neelam');
+        assert.equal(listedTemplate.outletId, coffee.id);
+        assert.equal(
+          (
+            await templateItem.PATCH(
+              req('/', 'PATCH', { active: false }, 'admin'),
+              ctx({ id: template.id }),
+            )
+          ).status,
+          200,
+        );
+        const disabled = await (
+          await lookup.GET(req('/'), ctx({ code: 'neelam-permanent' }))
+        ).json();
+        assert.ok(
+          !disabled.outlets
+            .find((o: { id: string }) => o.id === coffee.id)
+            .aspects.includes(payload.tag),
+        );
+        const general = await templates.POST(
+          req('/', 'POST', { ...payload, outletId: '', tag: 'Overall welcome' }, 'admin'),
+          ctx(),
+        );
+        assert.equal(general.status, 201);
+        const generalLookup = await (
+          await lookup.GET(req('/'), ctx({ code: 'neelam-permanent' }))
+        ).json();
+        assert.ok(generalLookup.aspects.includes('Overall welcome'));
+        assert.ok(
+          generalLookup.outlets.every(
+            (o: { aspects: string[] }) => !o.aspects.includes('Overall welcome'),
+          ),
+        );
+        assert.equal(
+          (await prisma.stand.findUniqueOrThrow({ where: { id: 'sn' } })).code,
+          'neelam-permanent',
+        );
+      },
+    );
     await t.test('migration-pending public lookups retain existing review workflow', async () => {
       await db.exec('DROP TABLE "BusinessExperience"');
       const r = await lookup.GET(req('/'), ctx({ code: 'permanent-a' }));

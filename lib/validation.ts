@@ -87,8 +87,10 @@ export const standSchema = z
   .strict();
 export const templateSchema = z
   .object({
+    businessId: z.string().max(100).optional(),
+    outletId: z.string().max(100).optional(),
     category: z.enum(Object.keys(categories) as [string, ...string[]]),
-    tag: z.string().min(1).max(80),
+    tag: z.string().trim().min(1).max(80),
     sentiment: z.enum(['positive', 'neutral', 'critical']),
     text: z
       .string()

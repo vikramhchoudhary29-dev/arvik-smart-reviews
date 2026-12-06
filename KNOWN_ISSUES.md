@@ -54,3 +54,7 @@ Live migration and publication were approved. Package counts/features are commer
 ## v0.8.1 image recovery
 
 An earlier uploaded-but-unlinked logo cannot safely be identified from the public business record. Re-upload the correct logo once through Branding or Super Admin Businesses > Edit. The corrected upload applies it immediately; refresh an already-open review tab. No unrelated asset is auto-assigned.
+
+## v0.9.0
+
+Brand/menu facts were checked on 6 December 2026; later menu changes require an administrator to update topics/templates. New topic wording should cover positive, neutral and critical sentiments; customers retain manual writing if no active matching phrase is available. Staff assignment remains one outlet or General, and one outlet is selected per draft. Live Google posting and physical NFC hardware are not exercised by automated tests. No schema migration is required.

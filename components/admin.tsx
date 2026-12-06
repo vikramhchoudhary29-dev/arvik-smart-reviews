@@ -6,6 +6,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { clientAuth } from '@/lib/firebase-client';
 import { categories } from '@/lib/categories';
+import { profileFor } from '@/lib/hospitality-profiles';
 type Row = Record<string, any>;
 export async function api<T = Record<string, any>>(url: string, method = 'GET', data?: unknown) {
   const token = await clientAuth().currentUser?.getIdToken();
@@ -125,6 +126,8 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
     [form, setForm] = useState<Row | null>(null),
     [edit, setEdit] = useState(''),
     [query, setQuery] = useState(''),
+    [templateBusiness, setTemplateBusiness] = useState(''),
+    [templateOutlet, setTemplateOutlet] = useState(''),
     [filter, setFilter] = useState('all'),
     [page, setPage] = useState(0),
     [error, setError] = useState(''),
@@ -137,6 +140,7 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
     try {
       const data = await api('/api/admin/' + kind);
       setRows(data[kind]);
+      if (kind === 'templates') setBusinesses(data.businesses || []);
       if (kind === 'businesses') setPlans((await api('/api/admin/plans')).plans);
       if (kind === 'stands') setBusinesses((await api('/api/admin/businesses')).businesses);
     } catch (e) {
@@ -149,6 +153,11 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
     void load();
     if (kind === 'stands')
       setQuery(new URLSearchParams(window.location.search).get('businessId') || '');
+    if (kind === 'templates') {
+      const params = new URLSearchParams(window.location.search);
+      setTemplateBusiness(params.get('businessId') || '');
+      setTemplateOutlet(params.get('outletId') || '');
+    }
   }, [load, kind]);
   useEffect(
     () => () => {
@@ -179,7 +188,13 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
             active: true,
           }
         : {
-            category: 'general',
+            businessId: templateBusiness,
+            outletId: templateOutlet === '__general__' ? '' : templateOutlet,
+            category: (() => {
+              const b = businesses.find((b) => b.id === templateBusiness);
+              const o = b?.outlets?.find((o: Row) => o.id === templateOutlet);
+              return o ? profileFor(b?.name || '', o) : b?.category || 'general';
+            })(),
             tag: '*',
             sentiment: 'neutral',
             text: 'The {aspect} was okay.',
@@ -190,7 +205,7 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
       ? businessFields
       : kind === 'stands'
         ? ['businessId', 'label', 'type', 'location', 'active']
-        : ['category', 'tag', 'sentiment', 'text', 'active'];
+        : ['businessId', 'outletId', 'category', 'tag', 'sentiment', 'text', 'active'];
   function start(row?: Row) {
     setEdit(row?.id || '');
     const next: Row = defaults();
@@ -310,6 +325,10 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
   }
   const shown = rows.filter(
     (r) =>
+      (kind !== 'templates' ||
+        ((!templateBusiness || r.businessId === templateBusiness) &&
+          (!templateOutlet ||
+            (templateOutlet === '__general__' ? !r.outletId : r.outletId === templateOutlet)))) &&
       JSON.stringify(r).toLowerCase().includes(query.toLowerCase()) &&
       (filter === 'all' ||
         (kind === 'businesses' ? r.status === 'ACTIVE' : r.active) === (filter === 'active')),
@@ -350,16 +369,87 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
           </h2>
           <div className="form-grid">
             {fields.map((key) => {
+              if (kind === 'templates' && ['businessId', 'outletId'].includes(key)) {
+                const selectedBusiness = businesses.find((b) => b.id === form.businessId);
+                return (
+                  <label key={key}>
+                    {key === 'businessId' ? 'Template business' : 'Template outlet'}
+                    <select
+                      value={form[key] || ''}
+                      disabled={key === 'outletId' && !form.businessId}
+                      onChange={(e) => {
+                        if (key === 'businessId') {
+                          const b = businesses.find((b) => b.id === e.target.value);
+                          setForm({
+                            ...form,
+                            businessId: e.target.value,
+                            outletId: '',
+                            category: b?.category || 'general',
+                            tag: '*',
+                          });
+                        } else {
+                          const o = selectedBusiness?.outlets?.find(
+                            (o: Row) => o.id === e.target.value,
+                          );
+                          setForm({
+                            ...form,
+                            outletId: e.target.value,
+                            category: o
+                              ? profileFor(
+                                  selectedBusiness?.name || '',
+                                  o as { name: string; category: string },
+                                )
+                              : selectedBusiness?.category || 'general',
+                            tag: '*',
+                          });
+                        }
+                      }}
+                    >
+                      <option value="">
+                        {key === 'businessId'
+                          ? 'All businesses (shared category template)'
+                          : 'General business experience'}
+                      </option>
+                      {(key === 'businessId' ? businesses : selectedBusiness?.outlets || []).map(
+                        (item: Row) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                );
+              }
               let options: string[] | undefined;
               if (key === 'category') options = Object.keys(categories);
-              if (key === 'tag') options = ['*', ...(categories[form.category] || [])];
               if (key === 'status') options = ['INACTIVE', 'ACTIVE'];
               if (key === 'type') options = ['NFC_QR', 'NFC', 'QR'];
               if (key === 'sentiment') options = ['positive', 'neutral', 'critical'];
               return (
                 <label key={key}>
-                  {label(key)}
-                  {key === 'businessId' ? (
+                  {key === 'tag' ? 'Customer topic' : label(key)}
+                  {key === 'tag' ? (
+                    <>
+                      <input
+                        required
+                        aria-label="Customer topic"
+                        maxLength={80}
+                        list="template-aspects"
+                        value={form.tag || ''}
+                        onChange={(e) => setForm({ ...form, tag: e.target.value })}
+                      />
+                      <datalist id="template-aspects">
+                        {['*', ...(categories[form.category] || [])].map((a) => (
+                          <option key={a} value={a} />
+                        ))}
+                      </datalist>
+                      <span className="small muted">
+                        Choose an option or enter a new topic. * applies to every topic.
+                        Business/outlet topics appear on that review page.
+                      </span>
+                    </>
+                  ) : key === 'businessId' ? (
                     <select
                       required
                       value={form[key]}
@@ -394,6 +484,9 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                     />
                   ) : options ? (
                     <select
+                      disabled={
+                        kind === 'templates' && key === 'category' && Boolean(form.businessId)
+                      }
                       value={form[key] || ''}
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                     >
@@ -403,6 +496,7 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                     </select>
                   ) : ['description', 'welcomeMessage', 'internalNotes', 'text'].includes(key) ? (
                     <textarea
+                      aria-label={label(key)}
                       rows={3}
                       maxLength={key === 'text' ? 500 : 2000}
                       required={key === 'text'}
@@ -504,6 +598,13 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
             </>
           )}
           {kind === 'templates' && (
+            <p className="muted">
+              Choose a business and optional outlet to keep templates specific to that experience.
+              Leave business blank for shared category templates. Add positive, neutral and critical
+              wording for each new topic. Customers can edit drafts or write their own review.
+            </p>
+          )}
+          {kind === 'templates' && (
             <p className="notice">
               Preview:{' '}
               {(form.text || '').replaceAll(
@@ -544,6 +645,45 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
         </section>
       )}
       <div className="toolbar no-print">
+        {kind === 'templates' && (
+          <>
+            <select
+              aria-label="Filter template business"
+              value={templateBusiness}
+              onChange={(e) => {
+                setTemplateBusiness(e.target.value);
+                setTemplateOutlet('');
+                setPage(0);
+              }}
+            >
+              <option value="">All template scopes</option>
+              {businesses.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter template outlet"
+              value={templateOutlet}
+              disabled={!templateBusiness}
+              onChange={(e) => {
+                setTemplateOutlet(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">General and all outlets</option>
+              <option value="__general__">General business experience only</option>
+              {businesses
+                .find((b) => b.id === templateBusiness)
+                ?.outlets?.map((o: Row) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+            </select>
+          </>
+        )}
         <input
           aria-label="Search"
           placeholder="Search…"
@@ -588,6 +728,10 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                       </p>
                     )}
                     <p className="muted small">
+                      {kind === 'templates' &&
+                        (row.businessId
+                          ? `${businesses.find((b) => b.id === row.businessId)?.name || 'Business'} · ${businesses.find((b) => b.id === row.businessId)?.outlets?.find((o: Row) => o.id === row.outletId)?.name || 'General experience'} · `
+                          : 'Shared category · ')}
                       {kind === 'businesses'
                         ? row.category + ' · ' + row.city + ' · ' + row._count.stands + ' stands'
                         : kind === 'stands'

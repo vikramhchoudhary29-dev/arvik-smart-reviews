@@ -1,3 +1,4 @@
+import { hospitalityProfiles } from './hospitality-profiles';
 export const categories: Record<string, string[]> = {
   cafe: ['Coffee', 'Food', 'Ambience', 'Service'],
   bar: ['Drinks', 'Music', 'Ambience', 'Service'],
@@ -13,5 +14,8 @@ export const categories: Record<string, string[]> = {
   education: ['Teaching', 'Facilities', 'Communication'],
   professional: ['Communication', 'Service', 'Timeliness'],
   general: ['Service', 'Communication', 'Pricing', 'Overall experience'],
+  ...Object.fromEntries(
+    Object.entries(hospitalityProfiles).map(([key, value]) => [key, [...value.aspects]]),
+  ),
 };
 export const sentiments = ['positive', 'neutral', 'critical'] as const;

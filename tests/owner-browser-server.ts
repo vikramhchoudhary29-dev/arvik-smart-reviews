@@ -51,6 +51,7 @@ async function main() {
   for (const [id, name] of [
     ['a', 'Juniper Cafe'],
     ['b', 'SECRET_OTHER_BUSINESS'],
+    ['n', 'Neelam Nakshatra'],
   ]) {
     await prisma.business.create({
       data: {
@@ -84,6 +85,9 @@ async function main() {
     data: { firebaseUid: 'browser-owner', email: 'owner@example.test', businessId: 'a' },
   });
   const handlers: Record<string, Record<string, Function>> = {
+    '/api/admin/templates': await import('../app/api/admin/templates/route'),
+    '/api/admin/templates/presets': await import('../app/api/admin/templates/presets/route'),
+    '/api/public/stand/permanent-n': await import('../app/api/public/stand/[code]/route'),
     '/api/admin/plans': await import('../app/api/admin/plans/route'),
     '/api/admin/subscriptions': await import('../app/api/admin/subscriptions/route'),
     '/api/admin/subscriptions/payments':
@@ -175,7 +179,9 @@ async function main() {
         const response: Response = await handler(r, {
           params: Promise.resolve({
             id: url.pathname.startsWith('/api/media/') ? url.pathname.split('/').at(-1)! : 'sa',
-            code: 'permanent-a',
+            code: url.pathname.startsWith('/api/public/stand/')
+              ? url.pathname.split('/')[4]
+              : 'permanent-a',
           }),
         });
         res.statusCode = response.status;

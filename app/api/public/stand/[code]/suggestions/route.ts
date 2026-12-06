@@ -3,10 +3,11 @@ import { prisma } from '@/lib/prisma';
 import { route } from '@/lib/http';
 import { z } from 'zod';
 import { activeStand, unavailable, limited } from '@/lib/http';
-import { categories } from '@/lib/categories';
 import { reviewSuggestions } from '@/lib/review-suggestions';
 import { recordEvent } from '@/lib/events';
 import { mentionStaff } from '@/lib/experience';
+import { profileFor, neelamProfile } from '@/lib/hospitality-profiles';
+import { aspectOptions, scopedOptions, scopeKey, selectPhrases } from '@/lib/template-scopes';
 export const POST = route(async (r, c) => {
   if (await limited(r, 'suggestions', 20))
     return NextResponse.json(
@@ -38,7 +39,8 @@ export const POST = route(async (r, c) => {
       { error: 'Outlet unavailable. Please select again.' },
       { status: 400 },
     );
-  const category = outlet?.category || stand.business.category;
+  const category = outlet ? profileFor(stand.business.name, outlet) : stand.business.category;
+  const options = await scopedOptions(stand.businessId, outlet ? [outlet.id] : [], [category]);
   let staff = null;
   if (input.staffId) {
     const config = await prisma.businessExperience.findUnique({
@@ -62,19 +64,27 @@ export const POST = route(async (r, c) => {
         { status: 400 },
       );
   }
-  if (input.aspects.some((a) => !(categories[category] || categories.general).includes(a)))
+  if (
+    input.aspects.some(
+      (a) => !aspectOptions(category, options, stand.businessId, outlet?.id).includes(a),
+    )
+  )
     return NextResponse.json({ error: 'Invalid aspect' }, { status: 400 });
-  let phrases = await prisma.reviewPhrase.findMany({
+  const rows = await prisma.reviewPhrase.findMany({
     where: {
-      active: true,
-      category,
+      category: { in: [...new Set([scopeKey(stand.businessId, outlet?.id), category, 'general'])] },
       sentiment: input.sentiment,
     },
   });
-  if (!phrases.length && ['cafe', 'bar', 'thali'].includes(category))
-    phrases = await prisma.reviewPhrase.findMany({
-      where: { active: true, category: 'general', sentiment: input.sentiment },
-    });
+  const phrases = selectPhrases(
+    input.aspects,
+    input.sentiment,
+    category,
+    rows,
+    stand.businessId,
+    outlet?.id,
+    Boolean(outlet && neelamProfile(stand.business.name, outlet.name)),
+  );
   let suggestions;
   try {
     suggestions = reviewSuggestions(

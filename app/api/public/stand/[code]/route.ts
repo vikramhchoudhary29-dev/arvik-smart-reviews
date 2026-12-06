@@ -3,8 +3,9 @@ import { prisma } from '@/lib/prisma';
 import { route } from '@/lib/http';
 import { activeStand, unavailable, limited } from '@/lib/http';
 import { googleReviewUrl } from '@/lib/validation';
-import { categories } from '@/lib/categories';
 import { publicExperience, experiencePrompt } from '@/lib/experience';
+import { profileFor, hospitalityProfiles } from '@/lib/hospitality-profiles';
+import { scopedOptions, aspectOptions } from '@/lib/template-scopes';
 export const GET = route(async (r, c) => {
   if (await limited(r, 'lookup', 120))
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -18,12 +19,23 @@ export const GET = route(async (r, c) => {
     orderBy: { name: 'asc' },
   });
   const experience = await publicExperience(b.id);
-  const experiences = outlets.map((o) => ({
-    ...o,
-    aspects: categories[o.category] || categories.general,
-    experiencePrompt: experiencePrompt(o.category),
-    ...experience(o.category, o.id),
-  }));
+  const options = await scopedOptions(
+    b.id,
+    outlets.map((o) => o.id),
+    [b.category, ...outlets.map((o) => profileFor(b.name, o))],
+  );
+  const experiences = outlets.map((o) => {
+    const category = profileFor(b.name, o);
+    return {
+      ...o,
+      category,
+      aspects: aspectOptions(category, options, b.id, o.id),
+      experiencePrompt:
+        hospitalityProfiles[category as keyof typeof hospitalityProfiles]?.prompt ||
+        experiencePrompt(category),
+      ...experience(category, o.id),
+    };
+  });
   return NextResponse.json(
     {
       outlets: experiences,
@@ -39,7 +51,7 @@ export const GET = route(async (r, c) => {
       welcomeMessage: b.welcomeMessage,
       brandColor: b.brandColor,
       googleReviewUrl: b.googleReviewUrl,
-      aspects: categories[b.category] || categories.general,
+      aspects: aspectOptions(b.category, options, b.id),
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );

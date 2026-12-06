@@ -133,3 +133,9 @@ Removed the one-time upgrade runner and public encryption key from final source;
 48 automated tests passed. Added scoped upload regression: owner tenant denial, immediate public/owner logo persistence, Super Admin target validation, rollback of an asset for a nonexistent business and protection of the Google URL. Browser regression uploads an actual PNG through owner UI, reloads without Save branding, then checks the public logo URL and WebP response. Description visibility replaces the collapse assertion. Build passed; full browser results are recorded in the release artifact. No live image was automatically selected or rewritten during verification.
 
 Final v0.8.1 Chrome suite: 21 passed, 0 failed, including a real PNG upload with reload/public persistence and always-visible description. Production build, typecheck and formatting checks passed.
+
+## v0.9.0 outlet review verification
+
+56 automated tests passed against isolated PostgreSQL-compatible databases, including all seven researched profiles, same-business scope validation, owner/anonymous denial for pack actions, idempotent pack, scoped custom topic creation/deactivation, outlet isolation, general business topics, public destination preservation and large logo regression. Production build passed. Browser coverage verifies public outlet switching and draft content plus a real administrator pack/template save. Final browser release results are recorded with the ZIP. No fake production suggestion/copy/Google-click events are generated for verification.
+
+Final v0.9.0 Chrome suite: 23 passed, 0 failed. Both new hotel browser tests pass: seven-menu topic switching/draft generation and authenticated pack application/custom-topic save with mobile/desktop width checks. Production build/typecheck and full formatting check passed. Release runner skips outside production.
