@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm ci --include=dev",
-  "buildCommand": "npx prisma generate && node --import tsx scripts/apply-neelam-pack.ts --apply-requested-hotel-pack && npm run build"
+  "buildCommand": "npm run build"
 }
