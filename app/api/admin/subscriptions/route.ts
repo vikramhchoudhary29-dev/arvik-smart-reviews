@@ -13,7 +13,7 @@ export const GET = route(async (r) => {
   const [businesses, periods] = await Promise.all([
     prisma.business.findMany({
       where: businessId ? { id: businessId } : {},
-      select: { id: true, name: true, status: true, renewalWhatsapp: true },
+      select: { id: true, name: true, status: true, renewalWhatsapp: true, plan: true },
       orderBy: { name: 'asc' },
     }),
     prisma.subscriptionPeriod.findMany({
@@ -74,7 +74,7 @@ const create = z
     action: z.literal('create'),
     businessId: z.string().min(1),
     startsOn: dateOnly,
-    annualFeePaise: paise,
+    annualFeePaise: paise.optional(),
     notes: z.string().trim().max(1000).default(''),
   })
   .strict();
@@ -82,7 +82,7 @@ const renew = z
   .object({
     action: z.literal('renew'),
     businessId: z.string().min(1),
-    annualFeePaise: paise,
+    annualFeePaise: paise.optional(),
     notes: z.string().trim().max(1000).default(''),
   })
   .strict();
@@ -90,14 +90,26 @@ export const POST = route(async (r) => {
   const input = z.discriminatedUnion('action', [create, renew]).parse(await r.json());
   const result = await prisma.$transaction(
     async (tx) => {
-      await tx.business.findUniqueOrThrow({
+      const business = await tx.business.findUniqueOrThrow({
         where: { id: input.businessId },
-        select: { id: true },
+        include: { plan: true },
       });
       const last = await tx.subscriptionPeriod.findFirst({
         where: { businessId: input.businessId },
         orderBy: { expiresOn: 'desc' },
       });
+      let annualFeePaise = input.annualFeePaise;
+      if (annualFeePaise === undefined) {
+        if (!business.plan?.active)
+          throw new z.ZodError([
+            {
+              code: 'custom',
+              message: 'Assign an active plan or enter a custom annual fee.',
+              path: ['annualFeePaise'],
+            },
+          ]);
+        annualFeePaise = last ? business.plan.renewalPaise : business.plan.firstYearPaise;
+      }
       const today = isoDay(new Date());
       const startsOn =
         input.action === 'create'
@@ -130,7 +142,7 @@ export const POST = route(async (r) => {
           businessId: input.businessId,
           startsOn: utcDate(startsOn),
           expiresOn: utcDate(expiresOn),
-          annualFeePaise: input.annualFeePaise,
+          annualFeePaise,
           notes: input.notes,
         },
       });

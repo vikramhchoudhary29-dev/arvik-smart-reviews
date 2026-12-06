@@ -60,6 +60,7 @@ export function Shell({ section, children }: { section: string; children: React.
             ['Reports', 'reports'],
             ['Business Owners', 'owners'],
             ['Subscriptions', 'subscriptions'],
+            ['Plans', 'plans'],
             ['Settings', 'settings'],
           ].map(([name, key]) => (
             <Link
@@ -93,6 +94,7 @@ const businessFields = [
   'name',
   'slug',
   'category',
+  'planId',
   'contactName',
   'phone',
   'whatsapp',
@@ -111,12 +113,15 @@ const businessFields = [
   'status',
 ];
 const label = (s: string) =>
-  s === 'renewalWhatsapp'
-    ? 'Renewal WhatsApp number (India 10 digits or country code)'
-    : s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+  s === 'planId'
+    ? 'Subscription plan'
+    : s === 'renewalWhatsapp'
+      ? 'Renewal WhatsApp number (India 10 digits or country code)'
+      : s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' }) {
   const [rows, setRows] = useState<Row[]>([]),
     [businesses, setBusinesses] = useState<Row[]>([]),
+    [plans, setPlans] = useState<Row[]>([]),
     [form, setForm] = useState<Row | null>(null),
     [edit, setEdit] = useState(''),
     [query, setQuery] = useState(''),
@@ -132,6 +137,7 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
     try {
       const data = await api('/api/admin/' + kind);
       setRows(data[kind]);
+      if (kind === 'businesses') setPlans((await api('/api/admin/plans')).plans);
       if (kind === 'stands') setBusinesses((await api('/api/admin/businesses')).businesses);
     } catch (e) {
       setError((e as Error).message);
@@ -153,6 +159,7 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
   const defaults = () =>
     kind === 'businesses'
       ? {
+          planId: null,
           name: '',
           slug: '',
           category: 'general',
@@ -353,6 +360,21 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                         </option>
                       ))}
                     </select>
+                  ) : key === 'planId' ? (
+                    <select
+                      value={form.planId || ''}
+                      onChange={(e) => setForm({ ...form, planId: e.target.value || null })}
+                    >
+                      <option value="">No assigned plan / custom billing</option>
+                      {plans
+                        .filter((p) => p.active || p.id === form.planId)
+                        .map((p) => (
+                          <option key={p.id} value={p.id} disabled={!p.active}>
+                            {p.name}
+                            {!p.active ? ' (archived)' : ''}
+                          </option>
+                        ))}
+                    </select>
                   ) : key === 'active' ? (
                     <input
                       type="checkbox"
@@ -547,6 +569,12 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                 <div className="row">
                   <div>
                     <h2>{row.name || row.label || row.text}</h2>
+                    {kind === 'businesses' && (
+                      <p className="small muted">
+                        Plan: {row.plan?.name || 'Not assigned'} ·{' '}
+                        <Link href={'/admin/plans?businessId=' + row.id}>Manage plan</Link>
+                      </p>
+                    )}
                     <p className="muted small">
                       {kind === 'businesses'
                         ? row.category + ' · ' + row.city + ' · ' + row._count.stands + ' stands'

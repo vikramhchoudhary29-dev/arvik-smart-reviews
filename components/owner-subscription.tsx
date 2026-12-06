@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import type { Plan } from '@/lib/plan-model';
+import { standProductName } from '@/lib/plan-model';
 import { api } from './admin';
 import { money, type Period } from '@/lib/subscription-model';
 export function OwnerSubscription({
@@ -10,6 +12,7 @@ export function OwnerSubscription({
   full?: boolean;
 }) {
   const [data, setData] = useState<{
+      plan: Plan | null;
       current: Period | null;
       next: Period | null;
       periods: Period[];
@@ -54,6 +57,35 @@ export function OwnerSubscription({
         Expiry warnings only. Your NFC/QR review page remains active. Contact Arvik Digital to renew
         or record a payment.
       </p>
+      {data?.plan && (
+        <section className="panel">
+          <h2>{data.plan.name}</h2>
+          <p>{data.plan.description}</p>
+          <p>
+            {data.plan.includedStands} {standProductName} · Up to {data.plan.includedOutlets}{' '}
+            outlets
+          </p>
+          <p>
+            Current first-year price: {money(data.plan.firstYearPaise)} · Current renewal price:{' '}
+            {money(data.plan.renewalPaise)}
+          </p>
+          <ul>
+            {data.plan.features
+              .split('\n')
+              .filter(Boolean)
+              .map((feature, i) => (
+                <li key={i}>{feature}</li>
+              ))}
+          </ul>
+          <p className="small muted">
+            Plan details reflect the latest package. Existing term amounts and recorded payments
+            below retain their agreed values.
+            {!data.plan.active
+              ? ' This plan is archived; contact Arvik Digital before renewal.'
+              : ''}
+          </p>
+        </section>
+      )}
       {error ? (
         <p className="error" role="alert">
           {error}

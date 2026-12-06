@@ -1,4 +1,5 @@
 import './globals.css';
+import './review-refinement.css';
 export const metadata = {
   title: 'Arvik Smart Reviews',
   description: 'Genuine feedback with NFC and QR review assistance',

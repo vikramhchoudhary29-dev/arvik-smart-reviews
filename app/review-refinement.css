@@ -1,0 +1,254 @@
+/* Compact customer journey: one business identity, two focused steps. */
+.review-simple {
+  background: color-mix(in srgb, var(--brand) 4%, #f8fafc);
+  padding-top: 24px;
+}
+.review-simple .customer-container {
+  max-width: 660px;
+}
+.review-simple .customer-brand {
+  text-align: center;
+  padding: 28px 30px 22px;
+  border-radius: 22px;
+}
+.review-simple .customer-identity {
+  flex-direction: column;
+  gap: 8px;
+}
+.review-simple .customer-logo,
+.review-simple .customer-monogram {
+  width: 136px;
+  height: 136px;
+  margin: 0 auto 6px;
+  border-radius: 24px;
+  object-fit: contain;
+  padding: 8px;
+  box-shadow: 0 6px 20px #17233308;
+}
+.review-simple .customer-monogram {
+  font-size: 52px;
+}
+.review-simple .customer-brand h1 {
+  font-size: clamp(1.65rem, 5vw, 2.1rem);
+  line-height: 1.25;
+  margin: 4px 0;
+}
+.review-simple .customer-kicker {
+  letter-spacing: 0.03em;
+}
+.review-simple .customer-welcome {
+  margin: 18px auto 0;
+  max-width: 54ch;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.65;
+  color: #425269;
+  overflow-wrap: anywhere;
+}
+.review-simple .customer-cover {
+  width: calc(100% + 60px);
+  height: 150px;
+  margin: -28px -30px 20px;
+}
+.review-simple .customer-cover + .customer-identity {
+  margin-top: -55px;
+  position: relative;
+}
+.customer-about {
+  margin: 12px auto 0;
+  font-size: 0.8rem;
+  color: #526176;
+  line-height: 1.65;
+}
+.customer-about summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.customer-about p {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.review-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 18px 0;
+}
+.review-simple .review-steps button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #526176;
+  padding: 10px 6px;
+  font-size: 0.8rem;
+}
+.review-steps span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #cbd3dd;
+  border-radius: 50%;
+  background: white;
+  font-weight: 700;
+}
+.review-simple .review-steps button[aria-current='step'] {
+  background: white;
+  border-color: color-mix(in srgb, var(--brand) 35%, #e2e6ec);
+  color: #172333;
+}
+.review-steps button[aria-current='step'] span {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+.review-simple .review-workspace {
+  margin: 0;
+  padding: 26px 30px;
+  border-radius: 22px;
+}
+.review-simple .review-workspace h2 {
+  margin-bottom: 6px;
+  scroll-margin-top: 24px;
+}
+.review-simple .review-workspace > .customer-description {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 0.85rem;
+}
+.review-simple fieldset {
+  min-width: 0;
+  margin: 0;
+}
+.review-simple label {
+  margin-bottom: 16px;
+}
+.review-simple .chips {
+  gap: 8px;
+  margin: 10px 0 18px;
+}
+.review-simple .primary {
+  border-color: var(--brand);
+}
+.review-simple .review-text-action {
+  margin-top: 8px;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 0.85rem;
+}
+.review-draft-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.review-simple .review-draft-actions button {
+  font-size: 0.8rem;
+  padding: 8px 12px;
+}
+.customer-direct {
+  text-align: center;
+  padding: 20px 12px 0;
+}
+.customer-direct a {
+  color: #344356;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.customer-direct p,
+.review-privacy {
+  font-size: 0.74rem;
+  color: #647287;
+  line-height: 1.6;
+}
+.review-privacy {
+  text-align: center;
+  max-width: 58ch;
+  margin: 14px auto 0;
+}
+.review-simple .customer-footer {
+  text-align: center;
+  padding: 16px 0 24px;
+  font-size: 0.7rem;
+}
+.review-simple :is(button, a, select, textarea, summary):focus-visible {
+  outline: 3px solid #64748b;
+  outline-offset: 3px;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plan-card h2 {
+  margin: 0;
+}
+.plan-card p {
+  margin: 4px 0;
+}
+.plan-card ul {
+  padding-left: 20px;
+  flex: 1;
+}
+.plan-price {
+  font-size: 1.8rem;
+  font-weight: 750;
+}
+.plan-price span {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.plan-editor {
+  margin-top: 24px;
+  scroll-margin-top: 24px;
+}
+.plan-editor fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .review-simple {
+    padding: 12px 12px 0;
+  }
+  .review-simple .customer-brand,
+  .review-simple .review-workspace {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+  .review-simple .customer-logo,
+  .review-simple .customer-monogram {
+    width: 116px;
+    height: 116px;
+    border-radius: 22px;
+  }
+  .review-simple .customer-cover {
+    width: calc(100% + 36px);
+    margin: -22px -18px 20px;
+    height: 135px;
+  }
+  .review-simple .customer-welcome {
+    font-size: 0.9rem;
+  }
+  .review-simple .review-steps button {
+    font-size: 0.75rem;
+  }
+  .review-simple .customer-kicker {
+    font-size: 0.7rem;
+  }
+}

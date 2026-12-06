@@ -37,6 +37,9 @@ test('isolated PostgreSQL migrations, owner APIs and public journey', async (t) 
   await db.exec(
     readFileSync('prisma/migrations/20261122090000_business_outlets/migration.sql', 'utf8'),
   );
+  await db.exec(
+    readFileSync('prisma/migrations/20261206090000_editable_plans/migration.sql', 'utf8'),
+  );
   const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1', maxConnections: 8 });
   await server.start();
   process.env.DATABASE_URL =

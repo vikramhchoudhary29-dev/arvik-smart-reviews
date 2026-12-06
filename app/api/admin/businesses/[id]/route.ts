@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ownerEmail } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -23,6 +24,14 @@ export const PATCH = route(async (r, c) => {
       { status: 400 },
     );
   const business = await prisma.$transaction(async (tx) => {
+    if (
+      data.planId &&
+      data.planId !== old.planId &&
+      !(await tx.subscriptionPlan.findFirst({ where: { id: data.planId, active: true } }))
+    )
+      throw new z.ZodError([
+        { code: 'custom', message: 'Choose an active plan.', path: ['planId'] },
+      ]);
     const b = await tx.business.update({ where: { id }, data: { ...data, linkTestedAt: tested } });
     await tx.adminAudit.create({
       data: { actorEmail: ownerEmail(r), action: 'business.update', targetId: id },

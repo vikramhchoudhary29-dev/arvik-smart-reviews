@@ -123,6 +123,41 @@ test('yearly subscriptions, payment history, WhatsApp link and warning-only expi
   await page.screenshot({ path: 'test-results/subscriptions-desktop.png', fullPage: true });
 });
 
+test('editable plans update owner details while preserving existing term amounts', async ({
+  page,
+}) => {
+  await page.goto(owner + '/admin/plans?businessId=a');
+  await expect(page.getByRole('heading', { name: 'Plans & pricing', exact: true })).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Assigned package', exact: true })
+    .selectOption('plan-starter');
+  await expect(
+    page.getByText('Business plan updated. Existing billing history preserved.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Starter', exact: true }).click();
+  await page.getByLabel('Plan name', { exact: true }).fill('Starter Plus');
+  await page.getByLabel('First-year price (INR)', { exact: true }).fill('3299');
+  await page.getByLabel('Renewal price (INR)', { exact: true }).fill('2799');
+  await page.getByLabel('Included stands', { exact: true }).fill('3');
+  await page
+    .getByRole('textbox', { name: 'Features (one per line)', exact: true })
+    .fill('Updated feature for assigned business');
+  await page.getByRole('button', { name: 'Save plan', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Starter Plus', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: 'test-results/editable-plans-desktop.png', fullPage: true });
+  await page.goto(owner + '/owner');
+  await page.getByRole('button', { name: 'Subscription', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Starter Plus', exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Updated feature for assigned business', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/3 Arvik Smart Review Standalone/)).toBeVisible();
+  await expect(page.getByText(/Yearly fee: ₹2,999/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/owner-plan.png', fullPage: true });
+});
+
 test('super admin can generate private setup link and revoke assignment', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(owner + '/admin/owners');

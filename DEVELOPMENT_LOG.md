@@ -135,3 +135,41 @@ Recovered Git push access by selecting the saved GitHub username. Production mig
 Migration 20261122090000_business_outlets is applied. Fresh-connection verification against the recovered encrypted backup passed: Business 1, Stand 1, ReviewPhrase 99, AnalyticsEvent 62, BusinessOwner 1, BusinessExperience 1, StaffMember 1 and StaffMention 4 preserved. Existing billing/loyalty/customer tables were also checked (empty at snapshot). Stand lastActivity/updatedAt are excluded from immutable-field fingerprints because customer traffic can legitimately update them. No outlets or assignments were fabricated or seeded; historical outlet IDs remain null.
 
 Live smoke checks passed: both login pages, anonymous API rejection including admin/owner outlet APIs, owner login redirect, existing public stand with new outlet payload, mobile/desktop branding, no browser exceptions or mobile overflow. Smoke event POSTs were intercepted to avoid fake production analytics. Authenticated mutations were verified in isolated tests, not by impersonating live users. Actual account onboarding and physical NFC hardware remain customer acceptance checks. Normal build restored; future migrations still require separate approval.
+
+## v0.8.0 — Editable packages and a simpler review page (2026-12-06)
+
+Status: implemented and locally verified; the live additive migration and deployment await this update's explicit approval. Hosting remains Vercel, the database remains Neon PostgreSQL, Firebase authentication remains in place, and uploaded images still use MediaAsset in the existing database. No hosting/storage conversion or live data mutation occurred during implementation.
+
+### Editable plans
+
+Super Admin > Plans supports creation, editing, archiving and business assignment. Editable fields: name, description, first-year INR price, renewal INR price, included Arvik Smart Review Standalone count, included outlet count, feature text and availability for new assignments. Businesses > Create/Edit also includes a plan selector; business lists and Subscriptions show the assigned plan. Owners see latest linked plan details in Subscription on refresh/reopening the section.
+
+A package is linked by Business.planId: changing its displayed details updates every assigned business without copying stale values. New yearly terms default to the latest server-side plan rate (first ever term uses first-year price; later terms use renewal price). Super Admin can uncheck plan pricing and record a custom agreed fee. Existing term amounts, payments and expiry dates are not rewritten by a plan edit. Renewal WhatsApp composer uses the latest linked renewal price; no message is automatically sent. Archiving preserves existing assignments/history and blocks new assignments/automatic plan-priced renewals; manual custom billing remains available.
+
+Initial catalog only (all fully editable): Starter INR 2,999 / renewal 2,499, 2 stands and 1 outlet; Business INR 4,999 / renewal 3,499, 4 stands and 3 outlets; Hotel / Multi-Outlet INR 7,999 / renewal 4,999, 7 stands and 7 outlets. Existing businesses are NOT automatically assigned or billed. Counts and listed features are commercial inclusions, not new automatic quotas or feature gates. Physical stands are not created/removed by editing a plan. Taxes, shipping and replacement terms belong in the quotation.
+
+### Customer review journey
+
+Two screens: experience options (outlet, sentiment, optional staff and own words), then one freely editable draft with another-draft action, copy-and-open-Google and clear paste/rating/submit instructions. The backend suggestion contract remains unchanged; the UI displays one detailed draft so selected experiences/notes are retained. Customer can write manually or open Google directly for any sentiment. Multiple outlets show a selector; a sole active outlet is selected automatically. Counter stand defaults remain supported. Changing outlet clears generated draft/aspects/staff; own notes remain.
+
+Centered business logo/initial: 136px desktop, 116px mobile, with business-colour accents and contrast-aware text. The large bold welcome paragraph is now normal readable body text; the longer description is in an About disclosure. Optional cover is preserved; Arvik branding is compact in the footer. A missing uploaded logo continues to show a business initial. Screenshots use isolated preview data; they do not change the live Neelam business. Copy failure preserves the draft and manual fallback. Events remain deduplicated and Google outbound clicks are not published reviews.
+
+### Migration and setup
+
+Review prisma/migrations/20261206090000_editable_plans/migration.sql. It adds SubscriptionPlan, a nullable indexed Business.planId relationship, and the three catalog rows above. It does not update/delete existing businesses, stands, analytics, staff, images, subscription periods or payments. No new environment variables or runtime dependencies.
+
+For a fresh local setup in VS Code with Node.js 24 (configure .env.example values in .env first):
+
+```powershell
+npm ci
+npx prisma validate
+npx prisma generate
+npx prisma migrate status
+npx prisma migrate deploy
+npm run typecheck
+npm test
+npm run build
+npm run dev
+```
+
+For an existing deployment: back up the intended database; get approval; apply the reviewed migration before deploying v0.8.0, because the generated client includes Business.planId. Do not run migrate reset, db push or a general seed on live data. If the app rollout fails, restore the previous application deployment while leaving this compatible additive schema in place; do not delete package/history rows as a rollback.

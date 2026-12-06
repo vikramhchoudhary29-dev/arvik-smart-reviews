@@ -732,6 +732,227 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
       },
     );
     await t.test(
+      'editable plans propagate to assigned owners and future pricing without rewriting billing',
+      async () => {
+        const plans = await import('../app/api/admin/plans/route');
+        const adminBusinesses = await import('../app/api/admin/businesses/route');
+        const editBusiness = await import('../app/api/admin/businesses/[id]/route');
+        for (const token of ['', 'owner', 'unverified']) {
+          assert.equal((await plans.GET(req('/', 'GET', undefined, token), ctx())).status, 401);
+          assert.equal(
+            (
+              await plans.POST(
+                req(
+                  '/',
+                  'POST',
+                  { action: 'assign', businessId: 'a', planId: 'plan-starter' },
+                  token,
+                ),
+                ctx(),
+              )
+            ).status,
+            401,
+          );
+        }
+        const seeded = await (await plans.GET(req('/', 'GET', undefined, 'admin'), ctx())).json();
+        assert.deepEqual(
+          seeded.plans.map((p: any) => [p.name, p.includedStands]),
+          [
+            ['Starter', 2],
+            ['Business', 4],
+            ['Hotel / Multi-Outlet', 7],
+          ],
+        );
+        const before = JSON.stringify(
+          await prisma.subscriptionPeriod.findMany({
+            where: { businessId: 'a' },
+            include: { payments: true },
+          }),
+        );
+        let values = {
+          name: 'Flexible plan',
+          description: 'Custom package',
+          firstYearPaise: 125000,
+          renewalPaise: 99000,
+          includedStands: 2,
+          includedOutlets: 3,
+          features: 'Branded page\nDashboard',
+          active: true,
+        };
+        const created = await plans.POST(
+          req('/', 'POST', { action: 'save', values }, 'admin'),
+          ctx(),
+        );
+        assert.equal(created.status, 200);
+        const plan = (await created.json()).plan;
+        for (const businessId of ['a', 'b'])
+          assert.equal(
+            (
+              await plans.POST(
+                req('/', 'POST', { action: 'assign', businessId, planId: plan.id }, 'admin'),
+                ctx(),
+              )
+            ).status,
+            200,
+          );
+        assert.equal(
+          (
+            await plans.POST(
+              req(
+                '/',
+                'POST',
+                { action: 'save', values: { ...values, firstYearPaise: -1 } },
+                'admin',
+              ),
+              ctx(),
+            )
+          ).status,
+          400,
+        );
+        assert.equal(
+          (
+            await plans.POST(
+              req('/', 'POST', { action: 'assign', businessId: 'a', planId: 'missing' }, 'admin'),
+              ctx(),
+            )
+          ).status,
+          400,
+        );
+        assert.equal((await ownerSubscription.GET(req('/?businessId=b'), ctx())).status, 403);
+        const first = await subscriptions.POST(
+          req('/', 'POST', { action: 'create', businessId: 'b', startsOn: '2026-01-01' }, 'admin'),
+          ctx(),
+        );
+        assert.equal(first.status, 200);
+        const firstId = (await first.json()).subscription.id;
+        assert.equal(
+          (await prisma.subscriptionPeriod.findUniqueOrThrow({ where: { id: firstId } }))
+            .annualFeePaise,
+          125000,
+        );
+        values = {
+          ...values,
+          name: 'Flexible updated',
+          renewalPaise: 109900,
+          includedStands: 4,
+          features: 'Updated feature',
+        };
+        assert.equal(
+          (
+            await plans.POST(
+              req('/', 'POST', { action: 'save', id: plan.id, values }, 'admin'),
+              ctx(),
+            )
+          ).status,
+          200,
+        );
+        const ownerView = await (await ownerSubscription.GET(req('/?businessId=a'), ctx())).json();
+        assert.equal(ownerView.plan.name, 'Flexible updated');
+        assert.equal(ownerView.plan.includedStands, 4);
+        assert.equal(ownerView.plan.features, 'Updated feature');
+        assert.equal(
+          JSON.stringify(
+            await prisma.subscriptionPeriod.findMany({
+              where: { businessId: 'a' },
+              include: { payments: true },
+            }),
+          ),
+          before,
+        );
+        const businessList = await (
+          await adminBusinesses.GET(req('/', 'GET', undefined, 'admin'), ctx())
+        ).json();
+        assert.equal(
+          businessList.businesses.find((b: any) => b.id === 'a').plan.name,
+          'Flexible updated',
+        );
+        const renewed = await subscriptions.POST(
+          req('/', 'POST', { action: 'renew', businessId: 'b' }, 'admin'),
+          ctx(),
+        );
+        assert.equal(renewed.status, 200);
+        assert.equal(
+          (
+            await prisma.subscriptionPeriod.findUniqueOrThrow({
+              where: { id: (await renewed.json()).subscription.id },
+            })
+          ).annualFeePaise,
+          109900,
+        );
+        assert.equal(
+          (await prisma.subscriptionPeriod.findUniqueOrThrow({ where: { id: firstId } }))
+            .annualFeePaise,
+          125000,
+        );
+        assert.equal(
+          (
+            await plans.POST(
+              req(
+                '/',
+                'POST',
+                { action: 'save', id: plan.id, values: { ...values, active: false } },
+                'admin',
+              ),
+              ctx(),
+            )
+          ).status,
+          200,
+        );
+        assert.equal(
+          (
+            await plans.POST(
+              req('/', 'POST', { action: 'assign', businessId: 'a', planId: plan.id }, 'admin'),
+              ctx(),
+            )
+          ).status,
+          400,
+        );
+        assert.equal(
+          (
+            await editBusiness.PATCH(
+              req('/', 'PATCH', { planId: 'missing' }, 'admin'),
+              ctx({ id: 'a' }),
+            )
+          ).status,
+          400,
+        );
+        assert.equal(
+          (
+            await subscriptions.POST(
+              req('/', 'POST', { action: 'renew', businessId: 'b' }, 'admin'),
+              ctx(),
+            )
+          ).status,
+          400,
+        );
+        assert.equal(
+          (
+            await subscriptions.POST(
+              req(
+                '/',
+                'POST',
+                { action: 'renew', businessId: 'b', annualFeePaise: 123400 },
+                'admin',
+              ),
+              ctx(),
+            )
+          ).status,
+          200,
+        );
+        assert.equal((await ownerSubscription.GET(req('/?businessId=a'), ctx())).status, 200);
+        assert.ok(await prisma.adminAudit.count({ where: { action: 'PLAN_SAVE' } }));
+        assert.equal(
+          (
+            await plans.POST(
+              req('/', 'POST', { action: 'assign', businessId: 'a', planId: null }, 'admin'),
+              ctx(),
+            )
+          ).status,
+          200,
+        );
+      },
+    );
+    await t.test(
       'assignment grants, private setup link, audit and immediate revocation',
       async () => {
         assert.equal(

@@ -84,6 +84,7 @@ async function main() {
     data: { firebaseUid: 'browser-owner', email: 'owner@example.test', businessId: 'a' },
   });
   const handlers: Record<string, Record<string, Function>> = {
+    '/api/admin/plans': await import('../app/api/admin/plans/route'),
     '/api/admin/subscriptions': await import('../app/api/admin/subscriptions/route'),
     '/api/admin/subscriptions/payments':
       await import('../app/api/admin/subscriptions/payments/route'),
@@ -151,7 +152,9 @@ async function main() {
       if (url.pathname === '/style.css') {
         res.setHeader('Content-Type', 'text/css');
         res.end(
-          readFileSync('app/globals.css', 'utf8').replace(/@import ['"]tailwindcss['"];?/g, ''),
+          readFileSync('app/globals.css', 'utf8').replace(/@import ['"]tailwindcss['"];?/g, '') +
+            '\n' +
+            readFileSync('app/review-refinement.css', 'utf8'),
         );
         return;
       }

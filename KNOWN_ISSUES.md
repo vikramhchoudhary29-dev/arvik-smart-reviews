@@ -46,3 +46,7 @@ The reported missing-generated-client/JSON-parser failures are corrected. Existi
 ## v0.7.0 outlets
 
 The live migration was explicitly approved. Each staff member has one outlet or General assignment; customers select one outlet per review draft. Business-wide staff toggle/custom question applies across outlets. Deactivation replaces outlet deletion to preserve historical event attribution. Historical events remain unassigned. Outlet table has four UTC presets; custom date/export remains in the existing overall Reports module, not in the outlet table. A click is not a confirmed published review.
+
+## v0.8.0
+
+Live migration/deployment await approval. Package counts/features are commercial inclusions, not automatic stand/outlet provisioning or feature gates. Plan changes appear on refresh, not via a realtime push. Historical billing amounts remain fixed until explicitly edited by Super Admin; later plan-priced terms use current rates. No public marketing-site pricing synchronization or payment gateway is added. Real live account onboarding, device clipboard permissions and physical NFC hardware remain customer acceptance checks.

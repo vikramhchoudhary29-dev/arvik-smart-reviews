@@ -1,4 +1,89 @@
 import { test, expect } from '@playwright/test';
+test('branding is centered, larger and compact on mobile and desktop', async ({ page }) => {
+  await page.route('**/api/public/stand/browser-test', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({
+      json: {
+        ...data,
+        businessName: 'Neelam Nakshatra',
+        category: 'hotel',
+        aspects: ['Rooms', 'Cleanliness', 'Hospitality', 'Location', 'Facilities'],
+        staffQuestion: 'Who helped you during your stay?',
+        location: 'Kudal, Maharashtra',
+        brandColor: '#00265b',
+        welcomeMessage:
+          'Thank you for visiting Neelam Nakshatra! Whether you stayed with us, joined us for a meal, or attended an event, we would love to hear how it went. Share your honest experience with us.',
+        description:
+          'Neelam Nakshatra is a hospitality destination in Kudal, Maharashtra, with boutique rooms, dining options, a co-working space, and a banquet venue for personal and corporate events.',
+      },
+    });
+  });
+  await page.goto('/r/browser-test');
+  await page.getByRole('heading', { name: 'Neelam Nakshatra', exact: true }).waitFor();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const logo = await page.locator('.customer-logo, .customer-monogram').boundingBox();
+    const container = await page.locator('.customer-brand').boundingBox();
+    expect(logo!.width).toBeGreaterThanOrEqual(110);
+    expect(
+      Math.abs(logo!.x + logo!.width / 2 - (container!.x + container!.width / 2)),
+    ).toBeLessThan(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: `test-results/review-two-step-${width}.png`, fullPage: true });
+  }
+  await expect(page.locator('.customer-about')).not.toHaveAttribute('open');
+  await expect(
+    page.getByRole('navigation', { name: 'Review steps' }).getByRole('button'),
+  ).toHaveCount(2);
+});
+
+test('a sole outlet is selected automatically and uses its staff/category', async ({ page }) => {
+  await page.route('**/api/public/stand/browser-test', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({
+      json: {
+        ...data,
+        outlets: data.outlets.filter((o: { id: string }) => o.id === 'browser-cafe'),
+        defaultOutletId: null,
+      },
+    });
+  });
+  await page.goto('/r/browser-test');
+  await expect(page.getByLabel('Which outlet did you visit?')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Coffee', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Coffee', exact: true }).click();
+  await page.getByRole('button', { name: 'Create my review draft' }).click();
+  await expect(page.getByLabel('Your review — freely editable')).toHaveValue(/Hotel Cafe/);
+});
+
+test('direct Google path is available for all sentiments without copy or generation claims', async ({
+  page,
+}) => {
+  for (const sentiment of ['positive', 'neutral', 'critical']) {
+    const types: string[] = [];
+    await page.route('**/api/public/stand/*/event', async (route) => {
+      types.push(route.request().postDataJSON().type);
+      await route.fulfill({ json: { ok: true } });
+    });
+    await page.route('https://g.page/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<h1>Google destination</h1>' }),
+    );
+    await page.goto('/r/browser-test');
+    await page
+      .getByRole('combobox', { name: 'How was your experience?', exact: true })
+      .selectOption(sentiment);
+    await page.getByRole('link', { name: 'Prefer to write directly on Google?' }).click();
+    await expect(page).toHaveURL('https://g.page/r/browser-test/review');
+    await expect.poll(() => types.includes('GOOGLE_LINK_CLICK')).toBe(true);
+    expect(types).not.toContain('COPY_SUGGESTION');
+    expect(types).not.toContain('SUGGESTION_GENERATE');
+    await page.unroute('**/api/public/stand/*/event');
+  }
+});
 test('outlet selection changes experience and staff while retaining one Google destination', async ({
   page,
 }) => {
@@ -14,17 +99,20 @@ test('outlet selection changes experience and staff while retaining one Google d
   await expect(staffSelect).not.toContainText('Priya');
   await page.getByRole('button', { name: 'Coffee', exact: true }).click();
   await staffSelect.selectOption({ label: 'Cafe Host' });
-  await page.getByRole('button', { name: 'Generate three suggestions' }).click();
+  await page.getByRole('button', { name: 'Create my review draft' }).click();
   await expect(page.getByLabel('Your review — freely editable')).toHaveValue(
     /Hotel Cafe.*Cafe Host/,
   );
   await page.screenshot({ path: 'test-results/outlet-review-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Edit experience', exact: true }).click();
   await page.getByLabel('Which outlet did you visit?').selectOption('');
+  await page.getByRole('button', { name: 'Write my own review', exact: true }).click();
   await expect(page.getByLabel('Your review — freely editable')).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit experience', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Lens quality', exact: true })).toBeVisible();
 });
-test('mobile genuine review, three drafts, edit, copy success and same-tab navigation', async ({
+test('mobile two-step review, one editable draft, regeneration, copy and navigation', async ({
   page,
   context,
 }) => {
@@ -41,14 +129,18 @@ test('mobile genuine review, three drafts, edit, copy success and same-tab navig
   await expect(page.getByRole('heading', { name: 'Shree Optical', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lens quality', exact: true }).click();
   await page.getByRole('button', { name: 'Pricing', exact: true }).click();
-  await page.getByLabel('How was your experience?').selectOption('critical');
-  await page.getByRole('button', { name: 'Generate three suggestions' }).click();
-  await expect(page.getByRole('button', { name: 'Short', exact: false })).toBeVisible();
-  const short = page.getByRole('button', { name: 'Short', exact: false });
-  const before = await short.textContent();
-  await page.getByRole('button', { name: 'Regenerate suggestions' }).click();
-  await expect(short).not.toHaveText(before || '');
-  await page.getByRole('button', { name: 'Detailed', exact: false }).click();
+  await page
+    .getByRole('combobox', { name: 'How was your experience?', exact: true })
+    .selectOption('critical');
+  await page.getByRole('button', { name: 'Create my review draft' }).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Review steps' }).getByRole('button'),
+  ).toHaveCount(2);
+  await expect(page.locator('.suggestion')).toHaveCount(0);
+  const editor = page.getByLabel('Your review — freely editable');
+  const before = await editor.inputValue();
+  await page.getByRole('button', { name: 'Another draft' }).click();
+  await expect(editor).not.toHaveValue(before);
   await page.getByLabel('Your review — freely editable').fill('My real experience, edited by me.');
   await page.screenshot({ path: 'test-results/mobile-review.png', fullPage: true });
   await page.getByRole('button', { name: 'Copy & Continue to Google' }).click();
@@ -67,6 +159,7 @@ test('clipboard denial preserves draft and exposes manual fallback without claim
     });
   });
   await page.goto('/r/browser-test');
+  await page.getByRole('button', { name: 'Write my own review', exact: true }).click();
   await page.getByLabel('Your review — freely editable').fill('My honest words.');
   await page.getByRole('button', { name: 'Copy & Continue to Google' }).click();
   await expect(page.locator('p[role=alert]')).toContainText('Could not copy');
@@ -100,8 +193,9 @@ test('public page handles empty and HTML API failures without leaking parser err
 test('failed suggestion response preserves the customer editable draft', async ({ page }) => {
   await page.goto('/r/browser-test');
   await expect(page.getByRole('heading', { name: 'Shree Optical', exact: true })).toBeVisible();
-  await page.getByLabel('Your review — freely editable').fill('My own genuine feedback.');
   await page.getByRole('button', { name: 'Lens quality', exact: true }).click();
+  await page.getByRole('button', { name: 'Create my review draft' }).click();
+  await page.getByLabel('Your review — freely editable').fill('My own genuine feedback.');
   await page.route('**/suggestions', (route) =>
     route.fulfill({
       status: 500,
@@ -109,7 +203,7 @@ test('failed suggestion response preserves the customer editable draft', async (
       body: '<!DOCTYPE html><html>Server error</html>',
     }),
   );
-  await page.getByRole('button', { name: 'Generate three suggestions' }).click();
+  await page.getByRole('button', { name: 'Another draft' }).click();
   await expect(page.locator('p[role=alert]')).toContainText('temporarily unavailable');
   await expect(page.getByLabel('Your review — freely editable')).toHaveValue(
     'My own genuine feedback.',
@@ -125,8 +219,10 @@ test('optional category staff selection appears in editable drafts for critical 
     .getByLabel('Who helped you during your visit? (optional)')
     .selectOption({ label: 'Priya · Advisor' });
   await page.getByRole('button', { name: 'Lens quality', exact: true }).click();
-  await page.getByLabel('How was your experience?').selectOption('critical');
-  await page.getByRole('button', { name: 'Generate three suggestions' }).click();
+  await page
+    .getByRole('combobox', { name: 'How was your experience?', exact: true })
+    .selectOption('critical');
+  await page.getByRole('button', { name: 'Create my review draft' }).click();
   await expect(page.getByLabel('Your review — freely editable')).toHaveValue(/Priya \(Advisor\)/);
   await expect(page.getByLabel('Your review — freely editable')).not.toHaveValue(
     /excellent|amazing/i,

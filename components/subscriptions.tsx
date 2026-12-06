@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { Plan } from '@/lib/plan-model';
 import { Shell, api } from './admin';
 import {
   isoDay,
@@ -15,6 +16,7 @@ type BusinessSubscription = {
   name: string;
   status: string;
   renewalWhatsapp: string;
+  plan: Plan | null;
   periods: Period[];
   current: Period | null;
   next: Period | null;
@@ -41,6 +43,7 @@ function SubscriptionsManager() {
     startsOn: string;
     fee: string;
     notes: string;
+    usePlanPricing?: boolean;
     id?: string;
   } | null>(null);
   const [payment, setPayment] = useState<{
@@ -91,14 +94,24 @@ function SubscriptionsManager() {
       action,
       businessId: target.id,
       startsOn: isoDay(new Date()),
-      fee: target.periods.length ? String(target.periods[0].annualFeePaise / 100) : '',
+      fee: target.plan?.active
+        ? String(
+            (target.periods.length ? target.plan.renewalPaise : target.plan.firstYearPaise) / 100,
+          )
+        : target.periods.length
+          ? String(target.periods[0].annualFeePaise / 100)
+          : '',
+      usePlanPricing: Boolean(target.plan?.active),
       notes: '',
     });
     setPayment(null);
     setError('');
   }
   function remind(b: BusinessSubscription, p: Period) {
-    return renewalWhatsAppLink(b.renewalWhatsapp, b.name, p);
+    return renewalWhatsAppLink(b.renewalWhatsapp, b.name, {
+      ...p,
+      annualFeePaise: b.plan?.renewalPaise ?? p.annualFeePaise,
+    });
   }
   return (
     <>
@@ -187,6 +200,7 @@ function SubscriptionsManager() {
                 <tr key={b.id}>
                   <td>
                     <strong>{b.name}</strong>
+                    <p className="small muted">{b.plan?.name || 'No plan assigned'}</p>
                     <p className="small muted">Business {b.status.toLowerCase()}</p>
                   </td>
                   <td>
@@ -275,7 +289,7 @@ function SubscriptionsManager() {
                       action: form.action,
                       businessId: form.businessId,
                       ...(form.action === 'create' ? { startsOn: form.startsOn } : {}),
-                      annualFeePaise,
+                      ...(form.usePlanPricing ? {} : { annualFeePaise }),
                       notes: form.notes,
                     },
               );
@@ -291,6 +305,17 @@ function SubscriptionsManager() {
                 : 'Add a yearly term'}
           </h2>
           <p>{businesses.find((b) => b.id === form.businessId)?.name}</p>
+          {form.action !== 'edit' &&
+            businesses.find((b) => b.id === form.businessId)?.plan?.active && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.usePlanPricing)}
+                  onChange={(e) => setForm({ ...form, usePlanPricing: e.target.checked })}
+                />{' '}
+                Use current assigned plan rate (validated when saved)
+              </label>
+            )}
           <div className="form-grid">
             {form.action === 'create' && (
               <label>
@@ -309,6 +334,7 @@ function SubscriptionsManager() {
                 required
                 inputMode="decimal"
                 pattern="[0-9]+(\.[0-9]{1,2})?"
+                disabled={Boolean(form.usePlanPricing)}
                 placeholder="e.g. 2999.00"
                 value={form.fee}
                 onChange={(e) => setForm({ ...form, fee: e.target.value })}
@@ -347,6 +373,10 @@ function SubscriptionsManager() {
       {business && (
         <section className="panel" style={{ marginTop: 20 }}>
           <h2>{business.name} · Renewal history</h2>
+          <p>
+            Assigned plan: {business.plan?.name || 'Not assigned'} ·{' '}
+            <Link href={'/admin/plans?businessId=' + business.id}>Change plan</Link>
+          </p>
           <p className="muted small">
             Dates are UTC calendar dates, expiry inclusive. Payments are manually recorded; this
             module does not charge customers, send invoices or auto-debit.

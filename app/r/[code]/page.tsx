@@ -41,14 +41,20 @@ export default function ReviewPage() {
     [notes, setNotes] = useState(''),
     [outletId, setOutletId] = useState(''),
     [staffId, setStaffId] = useState(''),
-    [suggestions, setSuggestions] = useState<string[]>([]),
+    [step, setStep] = useState<1 | 2>(1),
+    [hasGenerated, setHasGenerated] = useState(false),
     [draft, setDraft] = useState(''),
     [busy, setBusy] = useState(false),
     [fallback, setFallback] = useState(false),
     [status, setStatus] = useState('');
   const variation = useRef(0),
     visit = useRef(''),
-    textarea = useRef<HTMLTextAreaElement>(null);
+    textarea = useRef<HTMLTextAreaElement>(null),
+    heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'start' });
+  }, [step]);
   const event = (type: string, id = crypto.randomUUID(), selectedOutlet = outletId) => {
     void fetch('/api/public/stand/' + encodeURIComponent(code) + '/event', {
       method: 'POST',
@@ -68,10 +74,12 @@ export default function ReviewPage() {
         const j = await readApiResponse<Data>(r, 'public');
         if (!cancelled) {
           setData(j);
-          setOutletId(j.defaultOutletId || '');
+          const selectedOutlet =
+            j.defaultOutletId || (j.outlets?.length === 1 ? j.outlets[0].id : '');
+          setOutletId(selectedOutlet);
           if (!visit.current) {
             visit.current = crypto.randomUUID();
-            event('PAGE_VIEW', visit.current, j.defaultOutletId || '');
+            event('PAGE_VIEW', visit.current, selectedOutlet);
           }
         }
       })
@@ -98,11 +106,18 @@ export default function ReviewPage() {
         }),
       });
       const j = await readApiResponse(r, 'public');
-      setSuggestions(j.suggestions);
-      setDraft(j.suggestions[0]);
+      if (
+        !Array.isArray(j.suggestions) ||
+        !j.suggestions.length ||
+        j.suggestions.some((value: unknown) => typeof value !== 'string' || !value.trim())
+      )
+        throw Error('A draft could not be prepared. Please try again or write your own review.');
+      setHasGenerated(true);
+      setDraft(j.suggestions[j.suggestions.length - 1]);
+      setStep(2);
       variation.current++;
       setFallback(false);
-      setStatus('Choose a draft and make it your own.');
+      setStatus('Your draft is ready. Edit it to match your experience.');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -141,27 +156,28 @@ export default function ReviewPage() {
   const ink = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179 ? '#111827' : '#ffffff';
   return (
     <main
-      className="customer-page"
+      className="customer-page review-simple"
       style={{ '--brand': brand, '--brand-ink': ink } as React.CSSProperties}
     >
       <div className="customer-container">
-        {!data && (
+        {!data ? (
           <section className="customer-card">
             {error ? (
-              <p role="alert" className="error">
-                {error}
-              </p>
+              <>
+                <p role="alert" className="error">
+                  {error}
+                </p>
+                <button onClick={() => window.location.reload()}>Try again</button>
+              </>
             ) : (
               <div className="customer-loading" role="status">
-                Loading your business…
-                <div />
+                Loading your experience…
                 <div />
                 <div />
               </div>
             )}
           </section>
-        )}
-        {data && (
+        ) : (
           <>
             <header className="customer-brand">
               {data.coverImage && <img className="customer-cover" src={data.coverImage} alt="" />}
@@ -177,232 +193,257 @@ export default function ReviewPage() {
                     {data.businessName.slice(0, 1).toUpperCase()}
                   </div>
                 )}
-                <div>
-                  <p className="customer-kicker">
-                    {data.category.replaceAll('_', ' ')}
-                    {data.location ? ' · ' + data.location : ''}
-                  </p>
-                  <h1>{data.businessName}</h1>
-                </div>
+                <h1>{data.businessName}</h1>
+                <p className="customer-kicker">
+                  {data.category.replaceAll('_', ' ')}
+                  {data.location ? ' · ' + data.location : ''}
+                </p>
               </div>
-              <h2>
-                {data.welcomeMessage || data.experiencePrompt || 'Tell us about your experience.'}
-              </h2>
-              {data.description && <p className="customer-description">{data.description}</p>}
-              <p className="customer-trust">
-                Your honest feedback matters. Positive, neutral and critical experiences are equally
-                welcome.
+              <p className="customer-welcome">
+                {data.welcomeMessage || 'Thank you for visiting. Tell us about your experience.'}
               </p>
+              {data.description && (
+                <details className="customer-about">
+                  <summary>About {data.businessName}</summary>
+                  <p>{data.description}</p>
+                </details>
+              )}
             </header>
-            {!!data.outlets?.length && (
-              <section className="customer-card">
-                <label>
-                  Which outlet did you visit?
-                  <select
-                    value={outletId}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setOutletId(e.target.value);
-                      setAspects([]);
-                      setStaffId('');
-                      setSuggestions([]);
-                      setDraft('');
-                      variation.current = 0;
+            <nav className="review-steps" aria-label="Review steps">
+              <button
+                disabled={busy}
+                aria-current={step === 1 ? 'step' : undefined}
+                onClick={() => {
+                  setStep(1);
+                  setError('');
+                }}
+              >
+                <span>1</span>Your experience
+              </button>
+              <button
+                disabled={busy}
+                aria-current={step === 2 ? 'step' : undefined}
+                onClick={() => {
+                  setStep(2);
+                  setError('');
+                }}
+              >
+                <span>2</span>Review &amp; share
+              </button>
+            </nav>
+            {step === 1 ? (
+              <section
+                className="customer-card review-workspace"
+                aria-labelledby="experience-heading"
+              >
+                <p className="customer-step">STEP 1 OF 2</p>
+                <h2 ref={heading} tabIndex={-1} id="experience-heading">
+                  Tell us about your visit.
+                </h2>
+                <p className="customer-description">
+                  Positive, mixed or critical—share what you actually experienced.
+                </p>
+                {error && (
+                  <p role="alert" className="error">
+                    {error}
+                  </p>
+                )}
+                <fieldset disabled={busy}>
+                  {(data.outlets?.length || 0) > 1 && (
+                    <label>
+                      Which outlet did you visit?
+                      <select
+                        value={outletId}
+                        onChange={(e) => {
+                          setOutletId(e.target.value);
+                          setAspects([]);
+                          setStaffId('');
+                          setDraft('');
+                          setHasGenerated(false);
+                          setFallback(false);
+                          setError('');
+                          setStatus('');
+                          variation.current = 0;
+                        }}
+                      >
+                        <option value="">General business experience</option>
+                        {data.outlets!.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {data.outlets?.length === 1 && (
+                    <p className="customer-hint">Experience at {data.outlets[0].name}</p>
+                  )}
+                  <label>
+                    How was your experience?
+                    <select value={sentiment} onChange={(e) => setSentiment(e.target.value)}>
+                      <option value="positive">Positive</option>
+                      <option value="neutral">Neutral / mixed</option>
+                      <option value="critical">Critical</option>
+                    </select>
+                  </label>
+                  <fieldset>
+                    <legend>What would you like to describe?</legend>
+                    <div className="chips">
+                      {experience!.aspects.map((a) => (
+                        <button
+                          type="button"
+                          key={a}
+                          aria-pressed={aspects.includes(a)}
+                          onClick={() =>
+                            setAspects((v) =>
+                              v.includes(a) ? v.filter((x) => x !== a) : [...v, a],
+                            )
+                          }
+                        >
+                          {a}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {experience!.staffEnabled && experience!.staff.length > 0 && (
+                    <label>
+                      {experience!.staffQuestion} (optional)
+                      <select value={staffId} onChange={(e) => setStaffId(e.target.value)}>
+                        <option value="">Skip / not sure</option>
+                        {experience!.staff.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                            {m.role ? ' · ' + m.role : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="customer-hint">
+                        Select only someone you personally interacted with.
+                      </span>
+                    </label>
+                  )}
+                  <label>
+                    Your own words (optional)
+                    <textarea
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      rows={2}
+                      maxLength={1500}
+                      placeholder="Anything you would like to add?"
+                    />
+                  </label>
+                  <button
+                    className="primary full"
+                    type="button"
+                    disabled={busy || (!aspects.length && !notes.trim())}
+                    onClick={generate}
+                  >
+                    {busy ? 'Preparing your draft…' : 'Create my review draft'}
+                  </button>
+                  <button
+                    className="review-text-action full"
+                    type="button"
+                    onClick={() => {
+                      if (!draft) setDraft(notes);
+                      setStep(2);
                       setError('');
-                      setStatus('Outlet changed. Select the experiences you had.');
+                      setStatus('Write in your own words.');
                     }}
                   >
-                    <option value="">General hotel / business experience</option>
-                    {data.outlets.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name}
-                      </option>
-                    ))}
-                  </select>
+                    Write my own review
+                  </button>
+                </fieldset>
+              </section>
+            ) : (
+              <section className="customer-card review-workspace" aria-labelledby="draft-heading">
+                <p className="customer-step">STEP 2 OF 2</p>
+                <h2 ref={heading} tabIndex={-1} id="draft-heading">
+                  Make it yours.
+                </h2>
+                <p className="customer-description">Check your words, then copy and open Google.</p>
+                {error && (
+                  <p role="alert" className="error">
+                    {error}
+                  </p>
+                )}
+                <label>
+                  Your review — freely editable
+                  <textarea
+                    ref={textarea}
+                    disabled={busy}
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      setStatus('');
+                      setFallback(false);
+                    }}
+                    maxLength={3000}
+                    rows={6}
+                    placeholder="Write your honest experience here."
+                  />
                 </label>
+                <div className="review-draft-actions">
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setStep(1);
+                      setError('');
+                    }}
+                  >
+                    Edit experience
+                  </button>
+                  {hasGenerated && (
+                    <button disabled={busy} onClick={generate}>
+                      Another draft
+                    </button>
+                  )}
+                </div>
+                {hasGenerated && (
+                  <p className="customer-hint">
+                    “Another draft” replaces the text above. You can edit freely.
+                  </p>
+                )}
+                <button className="primary full" disabled={busy || !draft.trim()} onClick={proceed}>
+                  {busy ? 'Please wait…' : 'Copy & Continue to Google'}
+                </button>
                 <p className="customer-hint">
-                  All outlets share this business’s Google Review page. Changing outlet clears
-                  generated drafts.
+                  On Google, paste your text, choose your rating and submit. Google may ask you to
+                  sign in.
                 </p>
+                <p role="status" aria-live="polite">
+                  {status}
+                </p>
+                {fallback && (
+                  <div className="customer-fallback">
+                    <button
+                      onClick={() => {
+                        textarea.current?.focus();
+                        textarea.current?.select();
+                      }}
+                    >
+                      Select text for manual copy
+                    </button>
+                    <a
+                      className="button"
+                      href={data.googleReviewUrl}
+                      onClick={() => event('GOOGLE_LINK_CLICK')}
+                    >
+                      Open Google Reviews
+                    </a>
+                  </div>
+                )}
               </section>
             )}
-            <ol className="customer-progress" aria-label="Your feedback journey">
-              <li>
-                <span>1</span>Your experience
-              </li>
-              <li>
-                <span>2</span>Make it personal
-              </li>
-              <li>
-                <span>3</span>Share on Google
-              </li>
-            </ol>
-            <section className="customer-card" aria-label="Experience details">
-              <p className="customer-step">STEP 01</p>
-              <h2 id="experience-heading">
-                {experience!.experiencePrompt || 'How was your experience?'}
-              </h2>
-              <label>
-                How was your experience?
-                <select value={sentiment} onChange={(e) => setSentiment(e.target.value)}>
-                  <option value="positive">Positive</option>
-                  <option value="neutral">Neutral / mixed</option>
-                  <option value="critical">Critical</option>
-                </select>
-              </label>
-              <fieldset>
-                <legend>What would you like to describe?</legend>
-                <div className="chips">
-                  {experience!.aspects.map((a) => (
-                    <button
-                      type="button"
-                      key={a}
-                      aria-pressed={aspects.includes(a)}
-                      onClick={() =>
-                        setAspects((v) => (v.includes(a) ? v.filter((x) => x !== a) : [...v, a]))
-                      }
-                    >
-                      {a}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            </section>
-            <section className="customer-card" aria-labelledby="personal-heading">
-              <p className="customer-step">STEP 02</p>
-              <h2 id="personal-heading">Make it personal.</h2>
-              {experience!.staffEnabled && experience!.staff?.length > 0 && (
-                <label>
-                  {experience!.staffQuestion} (optional)
-                  <select
-                    value={staffId}
-                    onChange={(e) => {
-                      setStaffId(e.target.value);
-                      if (draft)
-                        setStatus(
-                          'Staff selection changed. Generate again or edit your draft to update the mention.',
-                        );
-                    }}
-                  >
-                    <option value="">Skip / not sure</option>
-                    {experience!.staff.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.name}
-                        {member.role ? ' · ' + member.role : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="customer-hint">
-                    Only select someone you personally interacted with.
-                  </span>
-                </label>
-              )}
-              <label>
-                Your own words (optional)
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  maxLength={1500}
-                  rows={3}
-                  placeholder="Describe only what you personally experienced."
-                />
-              </label>
-              <button
-                className="customer-generate"
-                disabled={busy || (!aspects.length && !notes.trim())}
-                onClick={generate}
-              >
-                {busy
-                  ? 'Working…'
-                  : suggestions.length
-                    ? 'Regenerate suggestions'
-                    : 'Generate three suggestions'}
-              </button>
-              <p className="customer-hint">
-                Suggestions are optional. You can write your own review below.
-              </p>
-            </section>
-            <section className="customer-card" aria-labelledby="draft-heading">
-              <p className="customer-step">STEP 03</p>
-              <h2 id="draft-heading">Your words. Your choice.</h2>
-              <p className="customer-description">
-                Choose a starting point, edit freely and share only what reflects your visit.
-              </p>
-              {error && (
-                <p role="alert" className="error">
-                  {error}
-                </p>
-              )}
-              <div className="suggestions">
-                {suggestions.map((s, i) => (
-                  <button
-                    type="button"
-                    key={i}
-                    className="suggestion"
-                    aria-pressed={draft === s}
-                    onClick={() => {
-                      setDraft(s);
-                      setFallback(false);
-                      setStatus('');
-                    }}
-                  >
-                    <strong>{['Short', 'Medium', 'Detailed'][i]}</strong>
-                    <p>{s}</p>
-                    <span className="customer-hint">
-                      {draft === s ? 'Selected draft' : 'Use this draft'}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <label>
-                Your review — freely editable
-                <textarea
-                  ref={textarea}
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value);
-                    setStatus('');
-                  }}
-                  maxLength={3000}
-                  rows={6}
-                  placeholder="Choose a suggestion or write your own review."
-                />
-              </label>
-              <button className="primary full" disabled={busy || !draft.trim()} onClick={proceed}>
-                Copy &amp; Continue to Google
-              </button>
-              <p className="customer-hint">
-                Paste your text on Google, choose your star rating and decide whether to publish.
-                Google may ask you to sign in.
-              </p>
-              <p role="status" aria-live="polite">
-                {status}
-              </p>
-              {fallback && (
-                <div className="customer-fallback">
-                  <button
-                    onClick={() => {
-                      textarea.current?.focus();
-                      textarea.current?.select();
-                    }}
-                  >
-                    Select text for manual copy
-                  </button>
-                  <a
-                    className="button"
-                    href={data.googleReviewUrl}
-                    onClick={() => event('GOOGLE_LINK_CLICK')}
-                  >
-                    Open Google Reviews
-                  </a>
-                </div>
-              )}
-              <p className="customer-privacy">
-                You choose whether to submit. No automatic posting or prefilled Google text. We
-                record interaction counts and optional staff-selection counts, not your review text
-                or personal contact details. No rewards depend on reviews.
-              </p>
-            </section>
+            <div className="customer-direct">
+              <a href={data.googleReviewUrl} onClick={() => event('GOOGLE_LINK_CLICK')}>
+                Prefer to write directly on Google?
+              </a>
+              <p>Suggestions are optional. You decide what to publish.</p>
+            </div>
+            <p className="review-privacy">
+              We count page actions and optional staff selections, not published reviews. Your
+              review text is not saved.
+            </p>
           </>
         )}
         <footer className="customer-footer">
@@ -414,7 +455,6 @@ export default function ReviewPage() {
           >
             Arvik Smart Reviews
           </a>
-          <span>Thoughtful feedback. In your own words.</span>
         </footer>
       </div>
     </main>

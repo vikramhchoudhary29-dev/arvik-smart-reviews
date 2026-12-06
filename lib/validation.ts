@@ -27,6 +27,7 @@ export const businessSchema = z
       .max(2048)
       .refine(googleReviewUrl, 'Use an official Google review destination'),
     category: z.enum(Object.keys(categories) as [string, ...string[]]).default('general'),
+    planId: z.string().min(1).max(100).nullable().optional(),
     contactName: text.default(''),
     phone: text.default(''),
     whatsapp: text.default(''),

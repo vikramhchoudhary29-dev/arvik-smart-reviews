@@ -42,3 +42,7 @@ No schema, migration, authentication, event writer, template engine or copy/Goog
 ## v0.7.0
 
 Added Outlet schema/migration, lib/outlet-model.ts and lib/outlets.ts, admin/owner outlet APIs, components/outlets.tsx and /admin/outlets. Updated admin/owner navigation, public lookup/suggestions/events/customer UI, event attribution, category options and staff filtering. Stand reassignment clears obsolete default outlet. Extended isolated integration/browser fixtures/tests; updated version, project context, development log, setup/migration and validation documentation. No runtime dependencies or environment variables added.
+
+## v0.8.0
+
+New: app/admin/plans/page.tsx, app/api/admin/plans/route.ts, components/plans.tsx, lib/plan-model.ts, app/review-refinement.css and prisma/migrations/20261206090000_editable_plans/migration.sql. Updated Business relation, business create/edit/list UI/API, subscriptions and owner plan display, customer review page and layout stylesheet imports. Updated relevant isolated test fixtures, browser/API regressions, version, setup/migration/context/development/verification documentation.
