@@ -255,8 +255,10 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
     }
   }
   async function upload(file: File | undefined, key: string) {
-    if (!file || !form) return;
+    if (!file || !form || busy) return;
     setBusy(true);
+    setError('');
+    setNotice('');
     try {
       const token = await clientAuth().currentUser?.getIdToken();
       const body = new FormData();
