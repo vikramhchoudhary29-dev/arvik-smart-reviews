@@ -226,7 +226,7 @@ Do not run migration commands against the live database until approved. Seeding 
 
 ## v0.8.0 — Editable packages and a simpler review page (2026-12-06)
 
-Status: implemented and locally verified; the live additive migration and deployment await this update's explicit approval. Hosting remains Vercel, the database remains Neon PostgreSQL, Firebase authentication remains in place, and uploaded images still use MediaAsset in the existing database. No hosting/storage conversion or live data mutation occurred during implementation.
+Status: the user approved the additive plan migration and publication. Live completion checks are recorded below. Hosting remains Vercel, the database remains Neon PostgreSQL, Firebase authentication remains in place, and uploaded images still use MediaAsset in the existing database. No hosting/storage conversion or live data mutation occurred during implementation.
 
 ### Editable plans
 

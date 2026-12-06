@@ -49,4 +49,4 @@ The live migration was explicitly approved. Each staff member has one outlet or 
 
 ## v0.8.0
 
-Live migration/deployment await approval. Package counts/features are commercial inclusions, not automatic stand/outlet provisioning or feature gates. Plan changes appear on refresh, not via a realtime push. Historical billing amounts remain fixed until explicitly edited by Super Admin; later plan-priced terms use current rates. No public marketing-site pricing synchronization or payment gateway is added. Real live account onboarding, device clipboard permissions and physical NFC hardware remain customer acceptance checks.
+Live migration and publication were approved. Package counts/features are commercial inclusions, not automatic stand/outlet provisioning or feature gates. Plan changes appear on refresh, not via a realtime push. Historical billing amounts remain fixed until explicitly edited by Super Admin; later plan-priced terms use current rates. No public marketing-site pricing synchronization or payment gateway is added. Real live account onboarding, device clipboard permissions and physical NFC hardware remain customer acceptance checks.

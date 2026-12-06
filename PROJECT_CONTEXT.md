@@ -114,7 +114,7 @@ Live smoke checks passed: both login pages, anonymous API rejection including ad
 
 ## v0.8.0 — Editable packages and a simpler review page (2026-12-06)
 
-Status: implemented and locally verified; the live additive migration and deployment await this update's explicit approval. Hosting remains Vercel, the database remains Neon PostgreSQL, Firebase authentication remains in place, and uploaded images still use MediaAsset in the existing database. No hosting/storage conversion or live data mutation occurred during implementation.
+Status: the user approved the additive plan migration and publication. Live completion checks are recorded below. Hosting remains Vercel, the database remains Neon PostgreSQL, Firebase authentication remains in place, and uploaded images still use MediaAsset in the existing database. No hosting/storage conversion or live data mutation occurred during implementation.
 
 ### Editable plans
 
@@ -149,3 +149,11 @@ npm run dev
 ```
 
 For an existing deployment: back up the intended database; get approval; apply the reviewed migration before deploying v0.8.0, because the generated client includes Business.planId. Do not run migrate reset, db push or a general seed on live data. If the app rollout fails, restore the previous application deployment while leaving this compatible additive schema in place; do not delete package/history rows as a rollback.
+
+### v0.8.0 approved live release — 2026-12-06
+
+User authorized publication and the described plan migration. Applied 20261206090000_editable_plans through the existing Vercel production connection after migration-history verification and an encrypted preservation backup. Recovered and verified the backup locally; backup files, keys and credentials are excluded from Git/ZIP. Original records/fields preserved: Business 2, Outlet 2, Stand 2, ReviewPhrase 99, AnalyticsEvent 99, BusinessOwner 1, BusinessExperience 1, StaffMember 1, StaffMention 5, SubscriptionPeriod 0, SubscriptionPayment 0, Customer 0, LoyaltyProgram 0, StampTransaction 0, RewardRedemption 0. The three editable catalog plans are present with 2/4/7 stands; existing businesses remain unassigned until Super Admin chooses a plan. No existing subscription/payment amounts, NFC codes, historical analytics or image records were changed.
+
+Live checks passed on both existing active business stands: two-step UI and centered larger logo, manual writing path, mobile/desktop layout, login pages, anonymous owner redirect, and protected API 401 including Plans. Smoke event requests were intercepted to avoid fake production analytics; no draft generation, copy, Google click, email or WhatsApp message was sent. Authenticated plan/assignment/billing mutations were verified in isolated tests rather than by impersonating a live user.
+
+Removed the one-time upgrade runner and public encryption key from final source; restored normal npm run build. Hosting remains Vercel, database Neon PostgreSQL, images in existing MediaAsset, Firebase auth unchanged. Future schema changes still require separate approval.
