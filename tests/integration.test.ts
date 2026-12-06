@@ -298,14 +298,16 @@ test('isolated PostgreSQL migrations, owner APIs and public journey', async (t) 
         400,
       );
     });
-    await t.test('upload real PNG, read safe media and reject SVG', async () => {
+    await t.test('upload 4500px PNG, read safe media and reject SVG', async () => {
       const body = new FormData();
       body.set(
         'file',
         new File(
           [
             new Uint8Array(
-              await sharp({ create: { width: 10, height: 10, channels: 3, background: '#00ff00' } })
+              await sharp({
+                create: { width: 4500, height: 4500, channels: 3, background: '#00ff00' },
+              })
                 .png()
                 .toBuffer(),
             ),
@@ -327,6 +329,9 @@ test('isolated PostgreSQL migrations, owner APIs and public journey', async (t) 
       const mid = url.split('/').at(-1);
       r = await media.GET(req(url), ctx({ id: mid }));
       assert.equal(r.headers.get('content-type'), 'image/webp');
+      const imageMetadata = await sharp(Buffer.from(await r.arrayBuffer())).metadata();
+      assert.equal(imageMetadata.width, 1200);
+      assert.equal(imageMetadata.height, 1200);
       const bad = new FormData();
       bad.set('file', new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' }));
       assert.equal(

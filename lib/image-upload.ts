@@ -30,7 +30,7 @@ export async function uploadImage(
     return NextResponse.json({ error: 'Invalid image content' }, { status: 400 });
   let normalized: Buffer;
   try {
-    normalized = await sharp(bytes, { limitInputPixels: 20000000 })
+    normalized = await sharp(bytes, { limitInputPixels: 40000000 })
       .rotate()
       .resize({ width: 1600, height: 1200, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 85 })
