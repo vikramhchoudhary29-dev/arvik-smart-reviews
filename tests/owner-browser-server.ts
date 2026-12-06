@@ -158,7 +158,11 @@ async function main() {
         );
         return;
       }
-      const handler = handlers[url.pathname]?.[req.method || 'GET'];
+      const handler =
+        handlers[url.pathname]?.[req.method || 'GET'] ||
+        (url.pathname.startsWith('/api/media/')
+          ? (await import('../app/api/media/[id]/route')).GET
+          : undefined);
       if (handler) {
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(Buffer.from(c));
@@ -169,7 +173,10 @@ async function main() {
           ...(body.length ? { body } : {}),
         });
         const response: Response = await handler(r, {
-          params: Promise.resolve({ id: 'sa', code: 'permanent-a' }),
+          params: Promise.resolve({
+            id: url.pathname.startsWith('/api/media/') ? url.pathname.split('/').at(-1)! : 'sa',
+            code: 'permanent-a',
+          }),
         });
         res.statusCode = response.status;
         response.headers.forEach((v, k) => res.setHeader(k, v));

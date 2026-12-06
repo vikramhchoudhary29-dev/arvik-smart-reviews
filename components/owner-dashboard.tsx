@@ -277,7 +277,7 @@ function OwnerDetails({ businessId, section }: { businessId: string; section: Se
       });
       const j = await readApiResponse<{ url: string }>(r);
       setBranding((current) => ({ ...current, logo: j.url }));
-    }, 'Logo uploaded. Save branding to apply it to your review page.');
+    }, 'Logo saved. It is now applied to your review page.');
   }
   return (
     <>
@@ -568,6 +568,7 @@ function OwnerDetails({ businessId, section }: { businessId: string; section: Se
         >
           <h2>Your review page, your brand</h2>
           <p className="muted">
+            Logo uploads save immediately. Use Save branding for colour and welcome-message changes.
             Business identity and Google Review destination remain managed by Arvik Digital.
           </p>
           {branding.logo && (

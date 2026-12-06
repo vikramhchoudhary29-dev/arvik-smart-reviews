@@ -55,18 +55,11 @@
   position: relative;
 }
 .customer-about {
-  margin: 12px auto 0;
-  font-size: 0.8rem;
+  margin: 14px auto 0;
+  max-width: 58ch;
+  font-size: 0.88rem;
   color: #526176;
-  line-height: 1.65;
-}
-.customer-about summary {
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.customer-about p {
-  text-align: left;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 .review-steps {

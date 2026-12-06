@@ -261,3 +261,7 @@ npm run dev
 ```
 
 For an existing deployment: back up the intended database; get approval; apply the reviewed migration before deploying v0.8.0, because the generated client includes Business.planId. Do not run migrate reset, db push or a general seed on live data. If the app rollout fails, restore the previous application deployment while leaving this compatible additive schema in place; do not delete package/history rows as a rollback.
+
+## v0.8.1 logo save correction
+
+Existing-business owner/admin image uploads now save the image reference immediately in the same transaction as the asset. New-business uploads explicitly require saving the new business. Old uploaded-but-unlinked logos need one re-upload; no unrelated asset is guessed. Public descriptions are visible directly, without an About toggle. No new migration, hosting change or storage service.

@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { test, expect } from '@playwright/test';
 const owner = 'http://localhost:4319';
 test('owner creates outlet and sets existing stand default without changing its QR code', async ({
@@ -89,6 +90,31 @@ test('owner manages optional staff and branding through real API handlers', asyn
   await expect(page.getByLabel('Welcome message')).toHaveValue('Welcome to Juniper Cafe');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+test('owner logo upload survives reload and appears publicly without another save', async ({
+  page,
+}) => {
+  await page.goto(owner + '/owner');
+  await page.getByRole('button', { name: 'Branding', exact: true }).click();
+  const buffer = await sharp({
+    create: { width: 40, height: 40, channels: 3, background: '#00265b' },
+  })
+    .png()
+    .toBuffer();
+  await page
+    .getByLabel('Upload logo (PNG, JPEG or WebP, up to 1 MB)')
+    .setInputFiles({ name: 'business-logo.png', mimeType: 'image/png', buffer });
+  await expect(
+    page.getByText('Logo saved. It is now applied to your review page.', { exact: true }),
+  ).toBeVisible();
+  const url = await page.getByAltText('Business logo preview').getAttribute('src');
+  await page.reload();
+  await page.getByRole('button', { name: 'Branding', exact: true }).click();
+  await expect(page.getByAltText('Business logo preview')).toHaveAttribute('src', url!);
+  const lookup = await page.request.get(owner + '/api/public/stand/permanent-a');
+  expect((await lookup.json()).logo).toBe(url);
+  expect((await page.request.get(owner + url)).headers()['content-type']).toBe('image/webp');
+});
+
 test('yearly subscriptions, payment history, WhatsApp link and warning-only expiry', async ({
   page,
 }) => {

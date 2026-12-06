@@ -202,12 +202,7 @@ export default function ReviewPage() {
               <p className="customer-welcome">
                 {data.welcomeMessage || 'Thank you for visiting. Tell us about your experience.'}
               </p>
-              {data.description && (
-                <details className="customer-about">
-                  <summary>About {data.businessName}</summary>
-                  <p>{data.description}</p>
-                </details>
-              )}
+              {data.description && <p className="customer-about">{data.description}</p>}
             </header>
             <nav className="review-steps" aria-label="Review steps">
               <button

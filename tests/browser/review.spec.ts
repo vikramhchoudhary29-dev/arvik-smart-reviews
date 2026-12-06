@@ -34,7 +34,9 @@ test('branding is centered, larger and compact on mobile and desktop', async ({ 
     );
     await page.screenshot({ path: `test-results/review-two-step-${width}.png`, fullPage: true });
   }
-  await expect(page.locator('.customer-about')).not.toHaveAttribute('open');
+  await expect(page.locator('.customer-about')).toBeVisible();
+  await expect(page.locator('.customer-about')).toContainText('hospitality destination');
+  await expect(page.locator('details, summary')).toHaveCount(0);
   await expect(
     page.getByRole('navigation', { name: 'Review steps' }).getByRole('button'),
   ).toHaveCount(2);

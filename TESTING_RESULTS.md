@@ -127,3 +127,9 @@ User authorized publication and the described plan migration. Applied 2026120609
 Live checks passed on both existing active business stands: two-step UI and centered larger logo, manual writing path, mobile/desktop layout, login pages, anonymous owner redirect, and protected API 401 including Plans. Smoke event requests were intercepted to avoid fake production analytics; no draft generation, copy, Google click, email or WhatsApp message was sent. Authenticated plan/assignment/billing mutations were verified in isolated tests rather than by impersonating a live user.
 
 Removed the one-time upgrade runner and public encryption key from final source; restored normal npm run build. Hosting remains Vercel, database Neon PostgreSQL, images in existing MediaAsset, Firebase auth unchanged. Future schema changes still require separate approval.
+
+## v0.8.1 verification
+
+48 automated tests passed. Added scoped upload regression: owner tenant denial, immediate public/owner logo persistence, Super Admin target validation, rollback of an asset for a nonexistent business and protection of the Google URL. Browser regression uploads an actual PNG through owner UI, reloads without Save branding, then checks the public logo URL and WebP response. Description visibility replaces the collapse assertion. Build passed; full browser results are recorded in the release artifact. No live image was automatically selected or rewritten during verification.
+
+Final v0.8.1 Chrome suite: 21 passed, 0 failed, including a real PNG upload with reload/public persistence and always-visible description. Production build, typecheck and formatting checks passed.

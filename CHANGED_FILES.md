@@ -46,3 +46,7 @@ Added Outlet schema/migration, lib/outlet-model.ts and lib/outlets.ts, admin/own
 ## v0.8.0
 
 New: app/admin/plans/page.tsx, app/api/admin/plans/route.ts, components/plans.tsx, lib/plan-model.ts, app/review-refinement.css and prisma/migrations/20261206090000_editable_plans/migration.sql. Updated Business relation, business create/edit/list UI/API, subscriptions and owner plan display, customer review page and layout stylesheet imports. Updated relevant isolated test fixtures, browser/API regressions, version, setup/migration/context/development/verification documentation.
+
+## v0.8.1
+
+Updated lib/image-upload.ts, protected admin/owner upload routes, admin/owner upload UI notices and persistence targeting, public description markup/CSS, upload integration/browser regression coverage, version and release/context documentation. No schema change.

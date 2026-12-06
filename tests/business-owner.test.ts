@@ -5,6 +5,7 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { NextRequest } from 'next/server';
+import sharp from 'sharp';
 import ExcelJS from 'exceljs';
 
 test('owner tenant isolation, staff, branding, invitations and historical preservation', async (t) => {
@@ -949,6 +950,54 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
             )
           ).status,
           200,
+        );
+      },
+    );
+    await t.test(
+      'scoped logo upload persists atomically without a separate branding save',
+      async () => {
+        const adminUpload = await import('../app/api/admin/upload/route');
+        const image = await sharp({
+          create: { width: 12, height: 12, channels: 3, background: '#00265b' },
+        })
+          .png()
+          .toBuffer();
+        const request = (businessId: string, token = 'owner', field = 'logo') => {
+          const form = new FormData();
+          form.set('file', new File([image], 'logo.png', { type: 'image/png' }));
+          return new NextRequest(
+            'https://reviews.test/api/upload?' + new URLSearchParams({ businessId, field }),
+            { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form },
+          );
+        };
+        assert.equal((await upload.POST(request('b'), ctx())).status, 403);
+        const uploaded = await upload.POST(request('a'), ctx());
+        assert.equal(uploaded.status, 201);
+        const asset = await uploaded.json();
+        assert.equal(asset.applied, true);
+        const publicData = await (await lookup.GET(req('/'), ctx({ code: 'permanent-a' }))).json();
+        assert.equal(publicData.logo, asset.url);
+        assert.equal((await business.GET(req('/?businessId=a'), ctx())).status, 200);
+        const ownerData = await (await business.GET(req('/?businessId=a'), ctx())).json();
+        assert.equal(ownerData.business.logo, asset.url);
+        const updated = await adminUpload.POST(request('a', 'admin'), ctx());
+        assert.equal(updated.status, 201);
+        const adminAsset = await updated.json();
+        assert.equal(adminAsset.applied, true);
+        assert.equal(
+          (await prisma.business.findUniqueOrThrow({ where: { id: 'a' } })).logo,
+          adminAsset.url,
+        );
+        const count = await prisma.mediaAsset.count();
+        assert.equal((await adminUpload.POST(request('missing', 'admin'), ctx())).status, 404);
+        assert.equal(await prisma.mediaAsset.count(), count);
+        assert.equal(
+          (await adminUpload.POST(request('a', 'admin', 'googleReviewUrl'), ctx())).status,
+          400,
+        );
+        assert.equal(
+          (await prisma.business.findUniqueOrThrow({ where: { id: 'a' } })).googleReviewUrl,
+          'https://g.page/r/a/review',
         );
       },
     );

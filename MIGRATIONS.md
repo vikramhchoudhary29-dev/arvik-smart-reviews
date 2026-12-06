@@ -169,3 +169,7 @@ User authorized publication and the described plan migration. Applied 2026120609
 Live checks passed on both existing active business stands: two-step UI and centered larger logo, manual writing path, mobile/desktop layout, login pages, anonymous owner redirect, and protected API 401 including Plans. Smoke event requests were intercepted to avoid fake production analytics; no draft generation, copy, Google click, email or WhatsApp message was sent. Authenticated plan/assignment/billing mutations were verified in isolated tests rather than by impersonating a live user.
 
 Removed the one-time upgrade runner and public encryption key from final source; restored normal npm run build. Hosting remains Vercel, database Neon PostgreSQL, images in existing MediaAsset, Firebase auth unchanged. Future schema changes still require separate approval.
+
+## v0.8.1
+
+No database schema migration. Existing protected upload endpoints persist the business image reference alongside the asset in a transaction. This uses the already-deployed schema.

@@ -181,3 +181,11 @@ User authorized publication and the described plan migration. Applied 2026120609
 Live checks passed on both existing active business stands: two-step UI and centered larger logo, manual writing path, mobile/desktop layout, login pages, anonymous owner redirect, and protected API 401 including Plans. Smoke event requests were intercepted to avoid fake production analytics; no draft generation, copy, Google click, email or WhatsApp message was sent. Authenticated plan/assignment/billing mutations were verified in isolated tests rather than by impersonating a live user.
 
 Removed the one-time upgrade runner and public encryption key from final source; restored normal npm run build. Hosting remains Vercel, database Neon PostgreSQL, images in existing MediaAsset, Firebase auth unchanged. Future schema changes still require separate approval.
+
+## v0.8.1 — Persistent logo uploads and visible description (2026-12-06)
+
+The live Neelam public payload was inspected and its logo/coverImage references were empty; the page was correctly showing its initial fallback rather than failing to load an existing image. Previous uploads created MediaAsset records and required a separate business/branding save to attach them. No unassociated old image was guessed or attached to a business.
+
+Owner logo upload now atomically creates the normalized WebP asset, saves the assigned business logo reference and adds an audit entry. Existing-business Super Admin logo/cover uploads do the same using a validated businessId and logo/coverImage target. Failed/missing targets roll back the asset creation. New-business uploads still require creating/saving the business and explicitly say so. UI notices distinguish an uploaded draft from an applied image. Owner colour/welcome changes still use Save branding. No schema, hosting, image-provider or authentication change. Existing unlinked logos need one re-upload through the corrected form.
+
+Public business description is now always visible beneath the welcome message; no About dropdown or summary toggle. Two-step review, plan/billing features, stand codes and historical analytics remain intact.

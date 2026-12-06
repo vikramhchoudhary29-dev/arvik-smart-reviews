@@ -261,13 +261,22 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
       const token = await clientAuth().currentUser?.getIdToken();
       const body = new FormData();
       body.set('file', file);
-      const r = await fetch('/api/admin/upload', {
+      const target =
+        edit && kind === 'businesses'
+          ? '?' + new URLSearchParams({ businessId: edit, field: key })
+          : '';
+      const r = await fetch('/api/admin/upload' + target, {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token },
         body,
       });
       const j = await readApiResponse(r);
       setForm((v) => ({ ...v, [key]: j.url }));
+      setNotice(
+        j.applied
+          ? label(key) + ' saved and applied to the review page.'
+          : 'Image uploaded. Save the new business to apply it.',
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -445,9 +454,10 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                     }}
                   >
                     <label>
-                      {label(key)} — drop image or choose file
+                      {label(key)} — drop image or choose file{edit ? ' (saves immediately)' : ''}
                       <input
                         type="file"
+                        disabled={busy}
                         accept="image/png,image/jpeg,image/webp"
                         onChange={(e) => upload(e.target.files?.[0], key)}
                       />

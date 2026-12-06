@@ -3,7 +3,10 @@ import { prisma } from '@/lib/prisma';
 import { NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { limited } from '@/lib/http';
-export async function uploadImage(r: NextRequest) {
+export async function uploadImage(
+  r: NextRequest,
+  target?: { businessId: string; field: 'logo' | 'coverImage'; actorEmail: string },
+) {
   if (await limited(r, 'upload', 10))
     return NextResponse.json({ error: 'Too many uploads' }, { status: 429 });
   if (Number(r.headers.get('content-length') || 0) > 1100000)
@@ -35,8 +38,27 @@ export async function uploadImage(r: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'This image could not be decoded safely' }, { status: 400 });
   }
-  const asset = await prisma.mediaAsset.create({
-    data: { mime: 'image/webp', bytes: new Uint8Array(normalized) },
+  const asset = await prisma.$transaction(async (tx) => {
+    const created = await tx.mediaAsset.create({
+      data: { mime: 'image/webp', bytes: new Uint8Array(normalized) },
+    });
+    if (target) {
+      await tx.business.update({
+        where: { id: target.businessId },
+        data: { [target.field]: '/api/media/' + created.id },
+      });
+      await tx.adminAudit.create({
+        data: {
+          actorEmail: target.actorEmail,
+          action: 'BUSINESS_IMAGE_SAVE_' + target.field.toUpperCase(),
+          targetId: target.businessId,
+        },
+      });
+    }
+    return created;
   });
-  return NextResponse.json({ url: '/api/media/' + asset.id }, { status: 201 });
+  return NextResponse.json(
+    { url: '/api/media/' + asset.id, applied: Boolean(target) },
+    { status: 201 },
+  );
 }
