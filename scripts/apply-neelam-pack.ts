@@ -83,7 +83,7 @@ main()
   .catch((error) => {
     console.error(
       'Hotel pack release failed:',
-      error instanceof Error ? error.message : 'Unknown error',
+      error instanceof Error ? error.name : 'Unknown error',
     );
     process.exitCode = 1;
   })
