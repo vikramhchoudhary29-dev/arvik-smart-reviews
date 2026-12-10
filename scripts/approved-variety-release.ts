@@ -92,8 +92,12 @@ async function main() {
       sha256: sha(plain),
     }),
   ).toString('base64');
-  const chunks = envelope.match(/.{1,2000}/g)!;
-  chunks.forEach((s, i) => console.log(`VARIETY_BACKUP ${i + 1}/${chunks.length} ${s}`));
+  const chunks = [envelope];
+  fs.mkdirSync('public', { recursive: true });
+  fs.writeFileSync(
+    'public/release-backup-3d71033c-9e7d-4674-837d-62536df6ca7e.json',
+    JSON.stringify({ envelopeBase64: envelope }),
+  );
   if (pending.length) {
     assert.ok(!tables.includes('GeneratedReviewDraft'), 'Untracked draft table');
     const result = spawnSync(
