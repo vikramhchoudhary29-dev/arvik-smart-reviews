@@ -1,5 +1,30 @@
 # Database migration instructions
 
+## Current release: v0.10.0 — 10 December 2026
+
+Live migration approval is required before activating this release. The new reviewed SQL file is prisma/migrations/20261210090000_unique_review_drafts/migration.sql. It adds only GeneratedReviewDraft, its two foreign keys and three indexes. Existing business, outlet, stand, staff, template, subscription and analytics records are not rewritten or deleted. The table stores a SHA-256 draft fingerprint, input digest, server seed and random request identifier; it stores no raw review, customer notes, email or device fingerprint.
+
+After approval and a restorable backup of the intended database:
+
+```powershell
+npm ci
+# Configure DATABASE_URL locally for the approved target, without sharing credentials.
+npx prisma migrate status
+npx prisma migrate deploy
+npm run build
+npm start
+```
+
+For an existing live deployment, verify that only the reviewed pending migration will apply before running migrate deploy. Do not run migrate reset, db push or the general seed. Apply the additive table before deploying the new API; if the table is absent, generation returns a database-update error rather than silently issuing unchecked duplicates.
+
+The approved Neelam menu/wording refresh inserts absent phrases while preserving existing text and active states. Fully disabled topic/sentiment pools remain disabled. Reapplying the pack is idempotent. No other business receives Neelam menu choices.
+
+Keep GeneratedReviewDraft in backups and do not purge its fingerprints if you need continuing non-repetition. Uniqueness starts at activation; historical review text was not stored and cannot be backfilled. Restoring or clearing the ledger resets that history. On an application rollback, leave the additive table intact. Customer edits and externally published reviews remain outside generated-draft uniqueness.
+
+## Archived migration notes from earlier releases
+
+The notes below are retained as history. The current-release instructions above take precedence; old general-seed commands are not instructions to reseed an existing live database.
+
 No live database was accessed or modified for this delivery. Do not reset databases or delete migration history. Prisma remains pinned to 6.19.3.
 
 ## Before approval

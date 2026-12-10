@@ -26,31 +26,31 @@ enum EventType {
 }
 
 model Business {
-  id              String               @id @default(cuid())
+  id              String                 @id @default(cuid())
   name            String
-  category        String               @default("general")
-  contactName     String               @default("")
-  phone           String               @default("")
-  whatsapp        String               @default("")
-  renewalWhatsapp String               @default("")
-  email           String               @default("")
-  address         String               @default("")
-  city            String               @default("")
-  state           String               @default("")
-  pincode         String               @default("")
-  googleMapsUrl   String               @default("")
-  logo            String               @default("")
-  coverImage      String               @default("")
-  description     String               @default("")
-  welcomeMessage  String               @default("")
-  internalNotes   String               @default("")
-  brandColor      String               @default("#10b981")
+  category        String                 @default("general")
+  contactName     String                 @default("")
+  phone           String                 @default("")
+  whatsapp        String                 @default("")
+  renewalWhatsapp String                 @default("")
+  email           String                 @default("")
+  address         String                 @default("")
+  city            String                 @default("")
+  state           String                 @default("")
+  pincode         String                 @default("")
+  googleMapsUrl   String                 @default("")
+  logo            String                 @default("")
+  coverImage      String                 @default("")
+  description     String                 @default("")
+  welcomeMessage  String                 @default("")
+  internalNotes   String                 @default("")
+  brandColor      String                 @default("#10b981")
   linkTestedAt    DateTime?
-  slug            String               @unique
+  slug            String                 @unique
   googleReviewUrl String
-  status          BusinessStatus       @default(INACTIVE)
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  status          BusinessStatus         @default(INACTIVE)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
   stands          Stand[]
   customers       Customer[]
   loyaltyProgram  LoyaltyProgram?
@@ -60,28 +60,30 @@ model Business {
   staff           StaffMember[]
   experience      BusinessExperience?
   planId          String?
-  plan            SubscriptionPlan?    @relation(fields: [planId], references: [id])
+  plan            SubscriptionPlan?      @relation(fields: [planId], references: [id])
   outlets         Outlet[]
   subscriptions   SubscriptionPeriod[]
+  generatedDrafts GeneratedReviewDraft[]
 
   @@index([planId])
 }
 
 model Stand {
-  id           String           @id @default(cuid())
-  businessId   String
-  business     Business         @relation(fields: [businessId], references: [id])
-  outletId     String?
-  outlet       Outlet?          @relation(fields: [outletId], references: [id])
-  code         String           @unique
-  type         String           @default("NFC_QR")
-  location     String           @default("")
-  updatedAt    DateTime         @default(now()) @updatedAt
-  lastActivity DateTime?
-  label        String?
-  active       Boolean          @default(true)
-  createdAt    DateTime         @default(now())
-  events       AnalyticsEvent[]
+  id              String                 @id @default(cuid())
+  businessId      String
+  business        Business               @relation(fields: [businessId], references: [id])
+  outletId        String?
+  outlet          Outlet?                @relation(fields: [outletId], references: [id])
+  code            String                 @unique
+  type            String                 @default("NFC_QR")
+  location        String                 @default("")
+  updatedAt       DateTime               @default(now()) @updatedAt
+  lastActivity    DateTime?
+  label           String?
+  active          Boolean                @default(true)
+  createdAt       DateTime               @default(now())
+  events          AnalyticsEvent[]
+  generatedDrafts GeneratedReviewDraft[]
 
   @@index([businessId])
 }
@@ -151,6 +153,24 @@ model AnalyticsEvent {
   @@index([businessId, createdAt])
   @@index([standId, createdAt])
   @@index([outletId, createdAt])
+}
+
+// No review text, notes, email or device identity is stored here.
+model GeneratedReviewDraft {
+  id          String   @id @default(cuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  standId     String
+  stand       Stand    @relation(fields: [standId], references: [id])
+  eventId     String
+  inputHash   String
+  seed        Int
+  fingerprint String
+  createdAt   DateTime @default(now())
+
+  @@unique([businessId, fingerprint])
+  @@unique([standId, eventId])
+  @@index([businessId, createdAt])
 }
 
 model ReviewPhrase {

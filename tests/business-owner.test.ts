@@ -307,7 +307,7 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
           const r = await suggestions.POST(req('/', 'POST', input), ctx({ code: 'permanent-a' }));
           assert.equal(r.status, 200);
           const j = await r.json();
-          assert.equal(j.suggestions.length, 3);
+          assert.equal(j.suggestions.length, 1);
           for (const draft of j.suggestions) {
             assert.ok(draft.includes('Rahul (Waiter)'));
             assert.ok(!draft.includes('excellent'));
@@ -1108,7 +1108,7 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
               (o: { category: string }) => o.category === category,
             );
             assert.ok(outlet);
-            assert.deepEqual(outlet.aspects, [...profile.aspects]);
+            assert.ok(profile.aspects.every((aspect) => outlet.aspects.includes(aspect)));
             const sentiment = ['positive', 'neutral', 'critical'][index % 3];
             const r = await suggestions.POST(
               req('/', 'POST', {
@@ -1123,7 +1123,7 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
             );
             assert.equal(r.status, 200);
             const drafts = (await r.json()).suggestions as string[];
-            assert.ok(drafts.every((d) => d.startsWith('At ' + outlet.name + ':')));
+            assert.ok(drafts.every((d) => d.includes(outlet.name)));
             assert.ok(drafts.every((d) => d.includes(profile.aspects[0].toLowerCase())));
             assert.ok(!drafts.join(' ').includes('5 stars'));
           });
@@ -1169,9 +1169,9 @@ test('owner tenant isolation, staff, branding, invitations and historical preser
         );
         assert.equal(custom.status, 200);
         assert.ok(
-          (await custom.json()).suggestions[2].includes(
-            'I appreciated the brew master assistance.',
-          ),
+          (await custom.json()).suggestions
+            .at(-1)
+            .includes('I appreciated the brew master assistance.'),
         );
         assert.equal(
           (await templates.POST(req('/', 'POST', { ...payload, businessId: 'b' }, 'admin'), ctx()))

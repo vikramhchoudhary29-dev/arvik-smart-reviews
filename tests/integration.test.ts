@@ -40,6 +40,9 @@ test('isolated PostgreSQL migrations, owner APIs and public journey', async (t) 
   await db.exec(
     readFileSync('prisma/migrations/20261206090000_editable_plans/migration.sql', 'utf8'),
   );
+  await db.exec(
+    readFileSync('prisma/migrations/20261210090000_unique_review_drafts/migration.sql', 'utf8'),
+  );
   const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1', maxConnections: 8 });
   await server.start();
   process.env.DATABASE_URL =
@@ -228,8 +231,8 @@ test('isolated PostgreSQL migrations, owner APIs and public journey', async (t) 
       );
       assert.equal(result.status, 200);
       const drafts = (await result.json()).suggestions;
-      assert.equal(drafts.length, 3);
-      assert.ok(drafts[2].includes('My own experience.'));
+      assert.equal(drafts.length, 1);
+      assert.ok(drafts.at(-1).includes('My own experience.'));
       assert.equal(
         (
           await suggestions.POST(

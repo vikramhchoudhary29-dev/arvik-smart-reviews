@@ -26,8 +26,10 @@ export async function scopedOptions(
   outletIds: string[],
   categoryKeys: string[] = [],
 ) {
-  return prisma.reviewPhrase.findMany({
+  const topics = await prisma.reviewPhrase.groupBy({
+    by: ['category', 'tag'],
     where: {
+      active: true,
       category: {
         in: [
           ...new Set([
@@ -38,20 +40,22 @@ export async function scopedOptions(
         ],
       },
     },
-    select: { category: true, tag: true, text: true, sentiment: true, active: true },
   });
+  return topics.map((topic) => ({ ...topic, active: true }));
 }
 type Phrase = { category: string; tag: string; text: string; sentiment: string; active: boolean };
 export function aspectOptions(
   category: string,
-  scoped: Phrase[],
+  scoped: Pick<Phrase, 'category' | 'tag' | 'active'>[],
   businessId: string,
   outletId?: string,
+  extraTopics: string[] = [],
 ) {
   const scope = scopeKey(businessId, outletId);
   return [
     ...new Set([
       ...(categories[category] || categories.general),
+      ...extraTopics,
       ...scoped
         .filter(
           (p) => (p.category === scope || p.category === category) && p.active && p.tag !== '*',

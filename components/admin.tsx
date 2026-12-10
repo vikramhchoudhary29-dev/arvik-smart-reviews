@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { clientAuth } from '@/lib/firebase-client';
 import { categories } from '@/lib/categories';
 import { profileFor } from '@/lib/hospitality-profiles';
+import { neelamMenuItems } from '@/lib/neelam-menu';
 type Row = Record<string, any>;
 export async function api<T = Record<string, any>>(url: string, method = 'GET', data?: unknown) {
   const token = await clientAuth().currentUser?.getIdToken();
@@ -440,7 +441,25 @@ export function Manager({ kind }: { kind: 'businesses' | 'stands' | 'templates' 
                         onChange={(e) => setForm({ ...form, tag: e.target.value })}
                       />
                       <datalist id="template-aspects">
-                        {['*', ...(categories[form.category] || [])].map((a) => (
+                        {[
+                          ...new Set([
+                            '*',
+                            ...(categories[form.category] || []),
+                            ...neelamMenuItems(
+                              businesses.find((b) => b.id === form.businessId)?.name || '',
+                              form.outletId
+                                ? {
+                                    name:
+                                      businesses
+                                        .find((b) => b.id === form.businessId)
+                                        ?.outlets?.find((o: Row) => o.id === form.outletId)?.name ||
+                                      '',
+                                    category: form.category,
+                                  }
+                                : undefined,
+                            ),
+                          ]),
+                        ].map((a) => (
                           <option key={a} value={a} />
                         ))}
                       </datalist>

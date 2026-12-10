@@ -1,4 +1,64 @@
 import { test, expect } from '@playwright/test';
+test('independent customers choosing the same veg thali receive distinct complete drafts', async ({
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const drafts: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 1000 },
+      extraHTTPHeaders: { 'x-forwarded-for': `198.51.100.${i + 30}` },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto('http://localhost:4317/r/browser-hotel');
+      await page
+        .getByLabel('Which outlet did you visit?')
+        .selectOption({ label: 'Thali De Taali' });
+      await page
+        .getByLabel('Dish, drink or service (optional)', { exact: true })
+        .selectOption('Veg thali');
+      await page.getByLabel('How was your experience?').selectOption('positive');
+      await page.getByRole('button', { name: 'Create my review draft', exact: true }).click();
+      const editor = page.getByLabel('Your review — freely editable');
+      await expect(editor).toHaveValue(/veg thali/i);
+      const draft = await editor.inputValue();
+      expect(draft).not.toMatch(/paneer|seafood|unlimited|refill|5 stars/i);
+      drafts.push(draft);
+      if (i === 0)
+        await page.screenshot({ path: 'test-results/varied-veg-thali-mobile.png', fullPage: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await context.close();
+    }
+  }
+  expect(new Set(drafts).size).toBe(8);
+});
+test('menu choice changes with the outlet and six-topic limit includes the selected dish', async ({
+  page,
+}) => {
+  await page.goto('/r/browser-hotel');
+  await page.getByLabel('Which outlet did you visit?').selectOption({ label: 'KAFFA' });
+  const menu = page.getByLabel('Dish, drink or service (optional)', { exact: true });
+  await expect(menu).toContainText('Cappuccino');
+  await expect(menu).not.toContainText('Elephanta Thali');
+  await menu.selectOption('Cappuccino');
+  const chips = page.locator('.chips button');
+  for (let i = 0; i < 5; i++) await chips.nth(i).click();
+  await expect(chips.nth(5)).toBeDisabled();
+  await page.getByLabel('Which outlet did you visit?').selectOption({ label: 'Jus Jaas' });
+  await expect(menu).toHaveValue('');
+  await expect(menu).toContainText('Mango Mastani');
+  await expect(menu).not.toContainText('Cappuccino');
+  await menu.selectOption('Mango Mastani');
+  await page.getByRole('button', { name: 'Create my review draft', exact: true }).click();
+  await expect(page.getByLabel('Your review — freely editable')).toHaveValue(/mango mastani/i);
+  await expect(page.getByLabel('Your review — freely editable')).not.toHaveValue(
+    /cappuccino|veg thali/i,
+  );
+});
 test('seven hotel experiences show menu-specific topics and clear prior selections', async ({
   page,
 }) => {
@@ -11,7 +71,7 @@ test('seven hotel experiences show menu-specific topics and clear prior selectio
     ['Rohini', 'Vegetarian catering'],
     ['Pablo Escobar', 'Pizza and pasta'],
     ['Thali De Taali', 'Malvani flavours'],
-    ['KAFFA', 'Benne dosa'],
+    ['KAFFA', 'Sky cafe ambience'],
     ['Jus Jaas', 'Mastani'],
   ];
   for (const [name, topic] of expected) {
@@ -27,7 +87,7 @@ test('seven hotel experiences show menu-specific topics and clear prior selectio
   await expect(page.getByRole('button', { name: 'Room comfort', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Create my review draft', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Your review — freely editable' })).toHaveValue(
-    /At Jus Jaas:.*mastani/i,
+    /Jus Jaas[\s\S]*mastani/i,
   );
   await expect(page.getByRole('link', { name: /Google/ }).first()).toHaveAttribute(
     'href',

@@ -1,0 +1,208 @@
+export type Sentiment = 'positive' | 'neutral' | 'critical';
+// Opinion wording only: selecting a menu item never implies an unselected ingredient,
+// portion, preparation method, speed, staff behaviour or recommendation.
+const opinionFrames: Record<Sentiment, string[]> = {
+  positive: [
+    'I enjoyed the {aspect}.',
+    'I was happy with the {aspect}.',
+    'The {aspect} made a good impression on me.',
+    'I liked the {aspect} during my visit.',
+    'My experience with the {aspect} was a positive one.',
+    'I was pleased with the {aspect}.',
+    'The {aspect} met my expectations.',
+    'I found the {aspect} enjoyable.',
+    'I came away satisfied with the {aspect}.',
+    'I appreciated the {aspect}.',
+    'The {aspect} suited my preferences.',
+    'I have positive feedback about the {aspect}.',
+    'The {aspect} worked well for me.',
+    'I had a good experience with the {aspect}.',
+    'I felt satisfied with the {aspect}.',
+    'I liked how the {aspect} came across.',
+    'The {aspect} was a pleasant part of my visit.',
+    'I was glad to experience the {aspect}.',
+    'I have a favourable impression of the {aspect}.',
+    'The {aspect} left me feeling pleased.',
+    'My overall feeling about the {aspect} is positive.',
+    'The {aspect} was something I enjoyed.',
+    'I felt good about my experience with the {aspect}.',
+    'The {aspect} matched what I was looking for.',
+  ],
+  neutral: [
+    'I had mixed feelings about the {aspect}.',
+    'The {aspect} was satisfactory overall.',
+    'My experience with the {aspect} was average.',
+    'The {aspect} was okay for me.',
+    'I have a balanced view of the {aspect}.',
+    'The {aspect} left me with a mixed impression.',
+    'I felt neutral about the {aspect}.',
+    'The {aspect} was neither a highlight nor a major concern.',
+    'My feedback on the {aspect} is mixed.',
+    'I found the {aspect} acceptable.',
+    'The {aspect} was reasonable, although it did not particularly stand out.',
+    'I had an ordinary experience with the {aspect}.',
+    'I would describe the {aspect} as fairly average.',
+    'The {aspect} was adequate for my visit.',
+    'I was neither especially pleased nor disappointed with the {aspect}.',
+    'The {aspect} was generally fine.',
+    'I have no strong opinion either way about the {aspect}.',
+    'My impression of the {aspect} was somewhere in the middle.',
+    'The {aspect} was a mixed part of my experience.',
+    'I found the {aspect} satisfactory without it being exceptional.',
+    'I felt the {aspect} was about average.',
+    'The {aspect} was alright from my perspective.',
+    'I have a moderate impression of the {aspect}.',
+    'The {aspect} was acceptable rather than memorable for me.',
+  ],
+  critical: [
+    'The {aspect} did not meet my expectations.',
+    'I felt the {aspect} could be improved.',
+    'I was disappointed with the {aspect}.',
+    'My experience with the {aspect} fell short.',
+    'The {aspect} needs more attention in my view.',
+    'I was not satisfied with the {aspect}.',
+    'I hoped for a better experience with the {aspect}.',
+    'I would like to see improvements to the {aspect}.',
+    'My impression of the {aspect} was disappointing.',
+    'The {aspect} was not what I had hoped for.',
+    'I had concerns about the {aspect}.',
+    'The {aspect} was below my expectations.',
+    'I found the {aspect} unsatisfactory.',
+    'I came away disappointed by the {aspect}.',
+    'The {aspect} left room for improvement.',
+    'I expected more from the {aspect}.',
+    'My feedback about the {aspect} is critical.',
+    'I felt let down by the {aspect}.',
+    'The {aspect} did not work well for me.',
+    'I would have preferred a better standard of {aspect}.',
+    'I was unhappy with this experience of the {aspect}.',
+    'The {aspect} is an area I would ask the team to improve.',
+    'My experience of the {aspect} was not satisfactory.',
+    'I could not say I was pleased with the {aspect}.',
+  ],
+};
+export function topicPhrases(topic: string) {
+  const food =
+    /thali|dosa|pizza|pasta|paneer|tandoor|biryani|kebab|grill|prawn|chicken|fish|food|snack|dessert|soup|toast|sandwich|falooda|chaat|noodle|fries/i.test(
+      topic,
+    );
+  const drink =
+    /coffee|tea\b|juice|mastani|lassi|cocktail|latte|mojito|margarita|espresso|affogato|americano/i.test(
+      topic,
+    );
+  const ambience = /ambience|seating|comfort|atmosphere|setting/i.test(topic);
+  const additions: Partial<Record<Sentiment, string[]>> =
+    food || drink
+      ? {
+          positive: [
+            'I enjoyed my choice of {aspect}.',
+            'The {aspect} suited my taste.',
+            'I liked the {aspect} I tried.',
+            'Trying the {aspect} was a positive part of my visit.',
+            'I was pleased with my choice of {aspect}.',
+            'The {aspect} was enjoyable for me.',
+          ],
+          neutral: [
+            'My impression of the {aspect} I tried was mixed.',
+            'The {aspect} was an okay choice for me.',
+            'I would describe my choice of {aspect} as average.',
+            'The {aspect} did not leave a particularly strong impression.',
+          ],
+          critical: [
+            'I was disappointed with my choice of {aspect}.',
+            'The {aspect} I tried did not meet my expectations.',
+            'I would have preferred a better experience with the {aspect}.',
+            'My feedback about the {aspect} I chose is critical.',
+          ],
+        }
+      : ambience
+        ? {
+            positive: [
+              'I liked the {aspect} as part of the setting.',
+              'The {aspect} contributed positively to how the visit felt.',
+              'I appreciated the {aspect} during the time I spent there.',
+            ],
+            neutral: [
+              'My feeling about the {aspect} as part of the setting was mixed.',
+              'The {aspect} was alright without especially standing out.',
+            ],
+            critical: [
+              'The {aspect} affected my impression of the visit negatively.',
+              'I would like the team to give more attention to the {aspect}.',
+            ],
+          }
+        : {};
+  return Object.entries(opinionFrames).flatMap(([sentiment, texts]) =>
+    [...texts, ...(additions[sentiment as Sentiment] || [])].map((text) => ({
+      tag: topic,
+      sentiment,
+      text,
+    })),
+  );
+}
+export const opinionFollowups: Record<Sentiment, string[]> = {
+  positive: [
+    'This was an enjoyable part of my visit.',
+    'It left me with a good impression.',
+    'I felt satisfied with this part of the experience.',
+    'For me, this was a positive part of the visit.',
+    'I appreciated this part of my experience.',
+    'It was in line with what I wanted.',
+    'I came away feeling pleased about it.',
+    'This part of the visit worked well for me.',
+    'I was happy with my experience in this area.',
+    'My impression of this part of the visit was favourable.',
+    'It contributed positively to my experience.',
+    'I have good feedback about this part of the visit.',
+  ],
+  neutral: [
+    'My overall impression of this part of the visit was mixed.',
+    'There is room to make this part of the experience more memorable.',
+    'I would describe this part of the visit as average.',
+    'It was acceptable from my perspective.',
+    'I did not come away with a strong view either way.',
+    'This part of the visit was generally satisfactory.',
+    'My feedback in this area is balanced.',
+    'It was an ordinary part of my experience.',
+    'I have mixed views about this part of the visit.',
+    'It was neither especially good nor particularly disappointing for me.',
+    'I would place this part of the experience somewhere in the middle.',
+    'It was alright overall, with scope to improve.',
+  ],
+  critical: [
+    'I would have preferred a better experience in this area.',
+    'This is an area I would like the team to improve.',
+    'My expectations for this part of the visit were not met.',
+    'I hope this feedback helps the team understand my experience.',
+    'I came away feeling disappointed about it.',
+    'This part of the experience needs attention in my view.',
+    'I would welcome improvements here.',
+    'My experience in this area was below what I expected.',
+    'I was not pleased with this part of the visit.',
+    'There is clear room to improve this part of the experience.',
+    'This was a disappointing part of my visit.',
+    'I am sharing this so the team can consider the concern.',
+  ],
+};
+export const reviewOpeners = [
+  'At {venue}, {lead}',
+  '{venue}: {body}',
+  'My experience at {venue}: {body}',
+  'After my visit to {venue}, this is my impression. {body}',
+  'I visited {venue} and wanted to share my feedback. {body}',
+  'From my visit to {venue}: {body}',
+  'My thoughts on {venue}: {body}',
+  'Based on my experience at {venue}, {lead}',
+  'Here is how I felt about my visit to {venue}. {body}',
+  'Speaking about my visit to {venue}, {lead}',
+  'Regarding my experience at {venue}, {lead}',
+  'I would describe my visit to {venue} this way. {body}',
+  'This is my feedback from {venue}. {body}',
+  'For my visit to {venue}, {lead}',
+  'Having visited {venue}, {lead}',
+  'I am sharing my experience of {venue}. {body}',
+  'Reflecting on my visit to {venue}, {lead}',
+  'My feedback after visiting {venue}: {body}',
+  'Here are my impressions of {venue}. {body}',
+  'In my experience at {venue}, {lead}',
+];

@@ -143,3 +143,11 @@ Final v0.9.0 Chrome suite: 23 passed, 0 failed. Both new hotel browser tests pas
 ### v0.9.0 live configuration verified
 
 Published the tested application, then applied the requested Neelam hotel configuration through a temporary production-only build runner. Exactly one Boutique Hotel outlet and 300 scoped phrases were created; six existing outlet names/IDs, inactive states and assignments were retained while their categories became the researched specialised profiles. Preservation checks passed for the existing business record, both permanent stand codes and assignments, one existing staff member, all 99 historical templates and analytics (concurrent real events remain permitted). The existing Google Review destination is unchanged. No schema migration or provider change. Removed the one-time runner and restored normal npm run build in final source, so future builds do not repeat data writes.
+
+## v0.10.0 verification — 10 December 2026
+
+- Production build and TypeScript: passed against the final application sources.
+- Automated isolated PostgreSQL/API suite: 63 passed, zero failed.
+- Same Veg thali selection: 100 separate request IDs produced 100 canonical distinct complete drafts. Concurrent different requests, same-request retries, cross-stand collisions, database reconnect, finite pool exhaustion, notes privacy, selected sentiment and template changes were checked.
+- Browser suite: 24 passed on the final build; one new test had an overly strict accessible-label locator. The corrected independent-customer test is being verified separately. No application functionality was bypassed by that test correction.
+- No live migration, production analytics generation or deployment performed for this release yet. Pending explicit approval.

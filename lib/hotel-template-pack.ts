@@ -1,10 +1,7 @@
 import { prisma } from './prisma';
-import {
-  hospitalityProfiles,
-  normalizeName,
-  neelamProfile,
-  profilePhrases,
-} from './hospitality-profiles';
+import { hospitalityProfiles, normalizeName, neelamProfile } from './hospitality-profiles';
+import { neelamMenus } from './neelam-menu';
+import { topicPhrases } from './review-wording';
 import { scopeKey, templateError } from './template-scopes';
 
 export async function applyHotelTemplatePack(businessId: string, actorEmail: string) {
@@ -28,17 +25,30 @@ export async function applyHotelTemplatePack(businessId: string, actorEmail: str
             `Multiple outlets match ${profile.name}. Rename or resolve them before applying this pack.`,
           );
         const outlet = matches[0]
-          ? await tx.outlet.update({ where: { id: matches[0].id }, data: { category } })
+          ? matches[0].category === category
+            ? matches[0]
+            : await tx.outlet.update({ where: { id: matches[0].id }, data: { category } })
           : await tx.outlet.create({
               data: { businessId, name: profile.name, category, active: true },
             });
         if (!matches.length) createdOutlets++;
         const key = scopeKey(businessId, outlet.id);
         const phrases = await tx.reviewPhrase.findMany({ where: { category: key } });
-        const additions = profile.aspects.flatMap((tag) =>
-          profilePhrases
+        const topics = [...new Set([...profile.aspects, ...(neelamMenus[category] || [])])];
+        const additions = topics.flatMap((tag) =>
+          topicPhrases(tag)
             .filter(
-              (p) => !phrases.some((saved) => saved.tag === tag && saved.sentiment === p.sentiment),
+              (p) =>
+                !phrases.some(
+                  (saved) =>
+                    saved.tag === tag && saved.sentiment === p.sentiment && saved.text === p.text,
+                ) &&
+                !(() => {
+                  const savedPool = phrases.filter(
+                    (saved) => saved.tag === tag && saved.sentiment === p.sentiment,
+                  );
+                  return savedPool.length && savedPool.every((saved) => !saved.active);
+                })(),
             )
             .map((p) => ({
               category: key,

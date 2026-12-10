@@ -9,6 +9,7 @@ type Outlet = {
   name: string;
   category: string;
   aspects: string[];
+  menuItems?: string[];
   experiencePrompt: string;
   staffEnabled: boolean;
   staffQuestion: string;
@@ -31,6 +32,7 @@ type Data = {
   brandColor: string;
   googleReviewUrl: string;
   aspects: string[];
+  menuItems?: string[];
 };
 export default function ReviewPage() {
   const { code } = useParams<{ code: string }>();
@@ -149,6 +151,8 @@ export default function ReviewPage() {
     }
   }
   const experience = data?.outlets?.find((o) => o.id === outletId) || data;
+  const menuItems = experience?.menuItems || [];
+  const selectedMenuItem = aspects.find((a) => menuItems.includes(a)) || '';
   const brand = data?.brandColor || '#059669';
   const rgb = [1, 3, 5]
     .map((i) => parseInt(brand.slice(i, i + 2), 16) / 255)
@@ -284,22 +288,47 @@ export default function ReviewPage() {
                   <fieldset>
                     <legend>What would you like to describe?</legend>
                     <p className="customer-hint">Choose up to 6 topics you actually experienced.</p>
-                    <div className="chips">
-                      {experience!.aspects.map((a) => (
-                        <button
-                          type="button"
-                          key={a}
-                          aria-pressed={aspects.includes(a)}
-                          disabled={!aspects.includes(a) && aspects.length >= 6}
-                          onClick={() =>
-                            setAspects((v) =>
-                              v.includes(a) ? v.filter((x) => x !== a) : [...v, a],
-                            )
+                    {menuItems.length > 0 && (
+                      <label>
+                        Dish, drink or service (optional)
+                        <select
+                          aria-label="Dish, drink or service (optional)"
+                          value={selectedMenuItem}
+                          disabled={!selectedMenuItem && aspects.length >= 6}
+                          onChange={(e) =>
+                            setAspects((v) => [
+                              ...v.filter((a) => !menuItems.includes(a)),
+                              ...(e.target.value ? [e.target.value] : []),
+                            ])
                           }
                         >
-                          {a}
-                        </button>
-                      ))}
+                          <option value="">Choose only what you tried or used</option>
+                          {menuItems.map((item) => (
+                            <option key={item} value={item}>
+                              {item}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <div className="chips">
+                      {experience!.aspects
+                        .filter((a) => !menuItems.includes(a))
+                        .map((a) => (
+                          <button
+                            type="button"
+                            key={a}
+                            aria-pressed={aspects.includes(a)}
+                            disabled={!aspects.includes(a) && aspects.length >= 6}
+                            onClick={() =>
+                              setAspects((v) =>
+                                v.includes(a) ? v.filter((x) => x !== a) : [...v, a],
+                              )
+                            }
+                          >
+                            {a}
+                          </button>
+                        ))}
                     </div>
                   </fieldset>
                   {experience!.staffEnabled && experience!.staff.length > 0 && (

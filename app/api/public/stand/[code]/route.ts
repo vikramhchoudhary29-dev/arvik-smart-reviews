@@ -6,6 +6,7 @@ import { googleReviewUrl } from '@/lib/validation';
 import { publicExperience, experiencePrompt } from '@/lib/experience';
 import { profileFor, hospitalityProfiles } from '@/lib/hospitality-profiles';
 import { scopedOptions, aspectOptions } from '@/lib/template-scopes';
+import { neelamMenuItems } from '@/lib/neelam-menu';
 export const GET = route(async (r, c) => {
   if (await limited(r, 'lookup', 120))
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -26,10 +27,12 @@ export const GET = route(async (r, c) => {
   );
   const experiences = outlets.map((o) => {
     const category = profileFor(b.name, o);
+    const menuItems = neelamMenuItems(b.name, { ...o, category });
     return {
       ...o,
       category,
-      aspects: aspectOptions(category, options, b.id, o.id),
+      menuItems,
+      aspects: aspectOptions(category, options, b.id, o.id, menuItems),
       experiencePrompt:
         hospitalityProfiles[category as keyof typeof hospitalityProfiles]?.prompt ||
         experiencePrompt(category),

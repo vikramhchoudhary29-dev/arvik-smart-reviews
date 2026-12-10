@@ -58,3 +58,10 @@ An earlier uploaded-but-unlinked logo cannot safely be identified from the publi
 ## v0.9.0
 
 Brand/menu facts were checked on 6 December 2026; later menu changes require an administrator to update topics/templates. New topic wording should cover positive, neutral and critical sentiments; customers retain manual writing if no active matching phrase is available. Staff assignment remains one outlet or General, and one outlet is selected per draft. Live Google posting and physical NFC hardware are not exercised by automated tests. No schema migration is required.
+
+## v0.10.0 remaining limitations
+
+- Live migration, enhanced template pack and deployment are pending approval; current production behavior is unchanged by these local files.
+- The fingerprint ledger starts with activation. Historical drafts, customer edits and Google-published text are outside the guarantee.
+- Natural-language pools are finite and may share individual sentences or sentiment. Exhausted selections receive 409 with an own-words path; no fake numbered variations are returned.
+- Keep GeneratedReviewDraft rows and backups to retain repeat prevention. It stores hashes/seed/request metadata, never plaintext notes or reviews.
