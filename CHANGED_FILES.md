@@ -53,4 +53,4 @@ Updated lib/image-upload.ts, protected admin/owner upload routes, admin/owner up
 
 ## v0.10.0 changes
 
-Added randomized server-side composition and GeneratedReviewDraft unique fingerprint reservations with idempotent retries; expanded menu-specific editable Neelam template pack; optional outlet-specific dish/drink/service selector; aggregated public topic lookup and selected-topic phrase queries. Added additive Prisma migration, uniqueness/concurrency tests and customer browser checks. See REVIEW_VARIETY_GUIDE.md and MIGRATIONS.md. Live activation pending approval.
+Added randomized server-side composition and GeneratedReviewDraft unique fingerprint reservations with idempotent retries; expanded menu-specific editable Neelam template pack; optional outlet-specific dish/drink/service selector; aggregated public topic lookup and selected-topic phrase queries. Added additive Prisma migration, uniqueness/concurrency tests and customer browser checks. See REVIEW_VARIETY_GUIDE.md and MIGRATIONS.md. Live activation approved and applied on 10 December 2026.

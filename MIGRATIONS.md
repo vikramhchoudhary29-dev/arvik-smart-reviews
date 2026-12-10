@@ -202,3 +202,7 @@ No database schema migration. Existing protected upload endpoints persist the bu
 ## v0.9.0
 
 No database schema migration. Existing ReviewPhrase.category string values use indexed business/outlet namespaces alongside legacy shared category names. Apply the researched hotel pack through Super Admin Outlets only when intentionally configuring that hotel. Normal npm run build/start do not change live data. Never reset, db push or run a general seed on an existing live database.
+
+## Applied release
+
+The user explicitly approved and the existing production database received this migration on 10 December 2026. No further migration is needed on that target. On another existing installation, first inspect its pending migrations and take a restorable backup; the setup commands above apply only to the intended approved target. The one-time release runner is deliberately absent from normal builds.

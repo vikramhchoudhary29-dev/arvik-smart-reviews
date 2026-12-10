@@ -61,7 +61,7 @@ Brand/menu facts were checked on 6 December 2026; later menu changes require an 
 
 ## v0.10.0 remaining limitations
 
-- Live migration, enhanced template pack and deployment are pending approval; current production behavior is unchanged by these local files.
+- Live migration and enhanced template pack were approved and applied on 10 December 2026.
 - The fingerprint ledger starts with activation. Historical drafts, customer edits and Google-published text are outside the guarantee.
 - Natural-language pools are finite and may share individual sentences or sentiment. Exhausted selections receive 409 with an own-words path; no fake numbered variations are returned.
 - Keep GeneratedReviewDraft rows and backups to retain repeat prevention. It stores hashes/seed/request metadata, never plaintext notes or reviews.

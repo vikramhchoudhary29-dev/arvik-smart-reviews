@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm ci --include=dev",
-  "buildCommand": "npx prisma generate && npx tsx scripts/approved-variety-release.ts && npm run build"
+  "buildCommand": "npm run build"
 }

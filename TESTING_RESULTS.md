@@ -149,5 +149,5 @@ Published the tested application, then applied the requested Neelam hotel config
 - Production build and TypeScript: passed against the final application sources.
 - Automated isolated PostgreSQL/API suite: 63 passed, zero failed.
 - Same Veg thali selection: 100 separate request IDs produced 100 canonical distinct complete drafts. Concurrent different requests, same-request retries, cross-stand collisions, database reconnect, finite pool exhaustion, notes privacy, selected sentiment and template changes were checked.
-- Browser suite: 24 passed on the final build; one new test had an overly strict accessible-label locator. The corrected independent-customer test is being verified separately. No application functionality was bypassed by that test correction.
-- No live migration, production analytics generation or deployment performed for this release yet. Pending explicit approval.
+- Browser coverage: all 25 scenarios passed (24 in the full run, plus the corrected independent-customer test in a targeted run). The initial new test used an overly strict accessible-label locator; corrected test passed for eight fresh customer sessions in 8.5 seconds. No application functionality was bypassed.
+- Live migration and template pack were explicitly approved, applied and deployed. Live lookup, seven outlet menus, logo, unchanged Google destination, mobile layout and unauthenticated 401 checks passed. Smoke tests intercepted analytics and did not generate fake production drafts/events.
